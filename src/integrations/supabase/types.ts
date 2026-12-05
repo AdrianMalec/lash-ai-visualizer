@@ -31,6 +31,7 @@ export type Database = {
           starts_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           client_name: string
@@ -97,6 +98,7 @@ export type Database = {
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -129,6 +131,7 @@ export type Database = {
           nip: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           account_type?: string
           address?: string | null
@@ -161,6 +164,7 @@ export type Database = {
           salon_id: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           closes_min?: number
           enabled?: boolean
@@ -196,6 +200,7 @@ export type Database = {
           role: string
           salon_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           color?: string
@@ -236,6 +241,7 @@ export type Database = {
           style_slug: string | null
           url: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string
           created_at?: string
@@ -274,6 +280,7 @@ export type Database = {
           price: string
           salon_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -310,12 +317,13 @@ export type Database = {
           image_url: string | null
           name: string
           owner_id: string | null
-          portfolio: Json
+          portfolio: NonNullable<Json>
           price: string
           rating: number
           reviews: number
           stylist: string
         }
+        ComputedFields: never
         Insert: {
           city?: string
           created_at?: string
@@ -323,7 +331,7 @@ export type Database = {
           image_url?: string | null
           name: string
           owner_id?: string | null
-          portfolio?: Json
+          portfolio?: NonNullable<Json>
           price?: string
           rating?: number
           reviews?: number
@@ -336,7 +344,7 @@ export type Database = {
           image_url?: string | null
           name?: string
           owner_id?: string | null
-          portfolio?: Json
+          portfolio?: NonNullable<Json>
           price?: string
           rating?: number
           reviews?: number
@@ -350,6 +358,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -381,7 +390,7 @@ export type Database = {
         Returns: string
       }
       booking_salons: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           city: string
           id: string
@@ -411,7 +420,7 @@ export type Database = {
         Returns: boolean
       }
       my_appointments: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           city: string
           client_name: string
