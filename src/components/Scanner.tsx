@@ -4,6 +4,7 @@ import { useStyles } from "@/lib/data";
 import { Upload, Check, Sparkles, Loader2, RefreshCw, ImagePlus, X, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { approveVisualization, clearSalonMatches } from "@/lib/salon-matching";
+import { styleNote } from "@/lib/booking";
 
 type UiStyle = { id: string; name: string; img: string; description: string };
 
@@ -59,6 +60,7 @@ export const Scanner = () => {
   const [sourceImage, setSourceImage] = useState<string | null>(null);
   const [resultImage, setResultImage] = useState<string | null>(null);
   const [resultStyle, setResultStyle] = useState<UiStyle | null>(null);
+  const [resultNote, setResultNote] = useState("");
   const [loading, setLoading] = useState(false);
   const [decision, setDecision] = useState<"pending" | "approved" | "rejected">("pending");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -138,6 +140,7 @@ export const Scanner = () => {
       if (!data?.image) throw new Error("Brak obrazu w odpowiedzi");
       setResultImage(data.image);
       setResultStyle(chosen);
+      setResultNote(styleNote(mode === "custom" ? { mode, curl, lengthMm, thickness, density } : { mode, name: chosen.name }));
       toast.success(`Stylizacja ${chosen.name} gotowa`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Coś poszło nie tak";
@@ -150,7 +153,7 @@ export const Scanner = () => {
   const approve = () => {
     if (!resultImage || !resultStyle) return;
     setDecision("approved");
-    approveVisualization({ style: resultStyle.id, image: resultImage });
+    approveVisualization({ style: resultStyle.id, image: resultImage, note: resultNote });
     toast.success("Świetnie! Dobieramy salony pod tę stylizację");
     setTimeout(() => {
       document.getElementById("salons")?.scrollIntoView({ behavior: "smooth" });
