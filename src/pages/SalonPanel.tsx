@@ -13,7 +13,7 @@ import { ChevronLeft, ChevronRight, Loader2, Plus, Trash2, Upload } from "lucide
 import { toast } from "sonner";
 import { BookingHours } from "@/components/BookingHours";
 
-type Salon = { id: string; name: string; city: string; stylist: string; price: string };
+type Salon = { id: string; name: string; city: string; stylist: string; price: string; description: string; address: string };
 type Photo = { id: string; url: string; style_slug: string | null; custom_style: string; caption: string };
 type Employee = { id: string; name: string; role: string; phone: string; color: string; avatar_url: string | null };
 type Service = { id: string; name: string; description: string; price: string; duration_min: number };
@@ -45,7 +45,7 @@ export default function SalonPanel() {
       const id = s.session?.user.id;
       if (!id) return nav("/auth");
       setUid(id);
-      const { data } = await supabase.from("salons").select("id,name,city,stylist,price").eq("owner_id", id).maybeSingle();
+      const { data } = await supabase.from("salons").select("id,name,city,stylist,price,description,address").eq("owner_id", id).maybeSingle();
       setSalon(data as Salon | null);
       setLoading(false);
     })();
@@ -64,7 +64,7 @@ export default function SalonPanel() {
           </p>
         ) : uid ? (
           <>
-            <p className="text-gold font-display text-2xl mb-8">{salon.name}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-8"><p className="text-gold font-display text-2xl">{salon.name}</p><Button asChild variant="outline" size="sm"><Link to={`/salon/${salon.id}`}>Zobacz publiczną wizytówkę</Link></Button></div>
             <Tabs defaultValue="calendar">
               <TabsList className="flex-wrap h-auto">
                 <TabsTrigger value="calendar">Kalendarz</TabsTrigger>
@@ -468,7 +468,7 @@ function CalendarTab({ salonId }: { salonId: string }) {
 function ProfileTab({ salon, onSaved }: { salon: Salon; onSaved: (s: Salon) => void }) {
   const [f, setF] = useState(salon);
   const save = async () => {
-    const { error } = await supabase.from("salons").update({ city: f.city, stylist: f.stylist, price: f.price }).eq("id", salon.id);
+    const { error } = await supabase.from("salons").update({ city: f.city, stylist: f.stylist, price: f.price, description: f.description, address: f.address }).eq("id", salon.id);
     if (error) return toast.error(error.message);
     onSaved(f); toast.success("Zapisano profil");
   };
@@ -477,6 +477,8 @@ function ProfileTab({ salon, onSaved }: { salon: Salon; onSaved: (s: Salon) => v
       <div><Label>Miasto</Label><Input value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></div>
       <div><Label>Główna stylistka</Label><Input value={f.stylist} onChange={(e) => setF({ ...f, stylist: e.target.value })} /></div>
       <div><Label>Cennik (np. od 180 zł)</Label><Input value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></div>
+      <div><Label>Adres salonu</Label><Input value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} placeholder="ulica, numer, kod pocztowy" maxLength={200} /></div>
+      <div><Label>Opis salonu</Label><Textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="Poznaj salon, jego specjalizację i atmosferę…" maxLength={1000} /></div>
       <Button onClick={save}>Zapisz</Button>
     </div>
   );

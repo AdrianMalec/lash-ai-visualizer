@@ -311,8 +311,10 @@ export type Database = {
       }
       salons: {
         Row: {
+          address: string
           city: string
           created_at: string
+          description: string
           id: string
           image_url: string | null
           name: string
@@ -325,8 +327,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          address?: string
           city?: string
           created_at?: string
+          description?: string
           id?: string
           image_url?: string | null
           name: string
@@ -338,8 +342,10 @@ export type Database = {
           stylist?: string
         }
         Update: {
+          address?: string
           city?: string
           created_at?: string
+          description?: string
           id?: string
           image_url?: string | null
           name?: string

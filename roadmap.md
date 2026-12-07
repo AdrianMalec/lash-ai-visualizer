@@ -9,3 +9,11 @@
 - [x] Add salon discovery, booking steps and the client's appointment list on desktop and mobile.
 - [x] Add salon opening-hour settings; verify contact/date rules and public desktop/mobile entry points.
 - [ ] Verify live confirmation, conflict prevention, rescheduling and cancellation readback — blocked: approved salons have no services or employees, and no test session could be minted for the requesting account.
+
+# Full marketplace rollout
+- [ ] Add public salon profiles with portfolio, services, staff, hours and direct booking.
+- [ ] Supply realistic portfolio content without presenting it as real salon work.
+- [ ] Add online deposits and connect payment confirmation to bookings.
+- [ ] Add booking confirmation emails for clients and salons.
+- [ ] Add salon subscriptions and AI visualization packages.
+- [ ] Verify the complete desktop and mobile flows.

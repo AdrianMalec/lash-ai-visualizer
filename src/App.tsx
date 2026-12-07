@@ -8,6 +8,7 @@ import NotFound from "./pages/NotFound.tsx";
 import Auth from "./pages/Auth.tsx";
 import Admin from "./pages/Admin.tsx";
 import SalonPanel from "./pages/SalonPanel.tsx";
+import SalonProfile from "./pages/SalonProfile.tsx";
 import ResetPassword from "./pages/ResetPassword.tsx";
 import Bookings from "./pages/Bookings";
 import { ApprovalGuard } from "./components/ApprovalGuard";
@@ -26,6 +27,7 @@ const App = () => (
           <Route path="/auth" element={<Auth />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/salon" element={<SalonPanel />} />
+          <Route path="/salon/:id" element={<SalonProfile />} />
           <Route path="/bookings" element={<Bookings />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
