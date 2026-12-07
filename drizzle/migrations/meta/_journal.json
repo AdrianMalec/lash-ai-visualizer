@@ -43,6 +43,20 @@
       "when": 1796601626405,
       "tag": "0005_add_public_salon_profile_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796601948301,
+      "tag": "0006_add_payments_subscriptions_and_ai_wallets",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796601997823,
+      "tag": "0007_secure_payment_indexes_and_credit_claim",
+      "breakpoints": true
     }
   ]
 }

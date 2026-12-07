@@ -14,12 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_wallets: {
+        Row: {
+          balance: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_wallets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointments: {
         Row: {
           client_id: string | null
           client_name: string
           client_phone: string
           created_at: string
+          deposit_cents: number
+          deposit_status: string
           duration_min: number
           employee_id: string | null
           id: string
@@ -37,6 +66,8 @@ export type Database = {
           client_name: string
           client_phone?: string
           created_at?: string
+          deposit_cents?: number
+          deposit_status?: string
           duration_min?: number
           employee_id?: string | null
           id?: string
@@ -53,6 +84,8 @@ export type Database = {
           client_name?: string
           client_phone?: string
           created_at?: string
+          deposit_cents?: number
+          deposit_status?: string
           duration_min?: number
           employee_id?: string | null
           id?: string
@@ -118,6 +151,70 @@ export type Database = {
           sort_order?: number
         }
         Relationships: []
+      }
+      payment_orders: {
+        Row: {
+          amount: number
+          appointment_id: string | null
+          booking: Json | null
+          created_at: string
+          credits: number
+          currency: string
+          id: string
+          kind: string
+          paid_at: string | null
+          salon_id: string | null
+          status: string
+          stripe_session_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          appointment_id?: string | null
+          booking?: Json | null
+          created_at?: string
+          credits?: number
+          currency?: string
+          id?: string
+          kind: string
+          paid_at?: string | null
+          salon_id?: string | null
+          status?: string
+          stripe_session_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          appointment_id?: string | null
+          booking?: Json | null
+          created_at?: string
+          credits?: number
+          currency?: string
+          id?: string
+          kind?: string
+          paid_at?: string | null
+          salon_id?: string | null
+          status?: string
+          stripe_session_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_orders_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_orders_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -278,6 +375,7 @@ export type Database = {
           id: string
           name: string
           price: string
+          price_cents: number
           salon_id: string
         }
         ComputedFields: never
@@ -288,6 +386,7 @@ export type Database = {
           id?: string
           name: string
           price?: string
+          price_cents?: number
           salon_id: string
         }
         Update: {
@@ -297,6 +396,7 @@ export type Database = {
           id?: string
           name?: string
           price?: string
+          price_cents?: number
           salon_id?: string
         }
         Relationships: [
@@ -309,11 +409,51 @@ export type Database = {
           },
         ]
       }
+      salon_subscriptions: {
+        Row: {
+          current_period_end: string | null
+          salon_id: string
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          trial_ends_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          current_period_end?: string | null
+          salon_id: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          trial_ends_at?: string
+          updated_at?: string
+        }
+        Update: {
+          current_period_end?: string | null
+          salon_id?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          trial_ends_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "salon_subscriptions_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: true
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       salons: {
         Row: {
           address: string
           city: string
           created_at: string
+          deposit_percent: number
           description: string
           id: string
           image_url: string | null
@@ -330,6 +470,7 @@ export type Database = {
           address?: string
           city?: string
           created_at?: string
+          deposit_percent?: number
           description?: string
           id?: string
           image_url?: string | null
@@ -345,6 +486,7 @@ export type Database = {
           address?: string
           city?: string
           created_at?: string
+          deposit_percent?: number
           description?: string
           id?: string
           image_url?: string | null
@@ -418,6 +560,9 @@ export type Database = {
         }[]
       }
       cancel_my_appointment: { Args: { p_id: string }; Returns: undefined }
+      claim_paid_ai_pack: { Args: { p_order: string }; Returns: boolean }
+      consume_ai_credit: { Args: Record<PropertyKey, never>; Returns: number }
+      finalize_paid_booking: { Args: { p_order: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -445,6 +590,7 @@ export type Database = {
         }[]
       }
       owns_salon: { Args: { _salon_id: string }; Returns: boolean }
+      refund_ai_credit: { Args: { p_user: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "user"
