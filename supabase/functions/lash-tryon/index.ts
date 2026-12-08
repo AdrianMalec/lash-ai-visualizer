@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -209,11 +210,44 @@ async function generateWithLovable(
   return { image: generated };
 }
 
+const jsonResponse = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+});
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) return jsonResponse({ error: "Zaloguj się, aby wygenerować wizualizację", code: "AUTH_REQUIRED" }, 401);
+  const userDb = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
+  const adminDb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  const { data: authData, error: authError } = await adminDb.auth.getUser(token);
+  if (authError || !authData.user) return jsonResponse({ error: "Zaloguj się, aby wygenerować wizualizację", code: "AUTH_REQUIRED" }, 401);
+  const userId = authData.user.id;
+  let charged = false;
+  let remaining: number | null = null;
+  const refund = async () => {
+    if (!charged) return;
+    charged = false;
+    await adminDb.rpc("refund_ai_credit", { p_user: userId });
+  };
+
   try {
     const { imageUrl, style, engine, customDescription, referenceImageUrl, params } = await req.json();
+    if (!imageUrl || typeof imageUrl !== "string" || !imageUrl.startsWith("data:image/") || imageUrl.length > 12 * 1024 * 1024) {
+      return jsonResponse({ error: "Prześlij poprawne zdjęcie (maks. 8 MB)" }, 400);
+    }
+    const { data: left, error: creditError } = await userDb.rpc("consume_ai_credit");
+    if (creditError) {
+      if (creditError.message.includes("NO_AI_CREDITS")) return jsonResponse({ error: "Wykorzystano dostępne wizualizacje. Kup pakiet 10 wizualizacji za 5 zł.", code: "NO_AI_CREDITS" }, 402);
+      if (creditError.message.includes("ACCOUNT_NOT_APPROVED")) return jsonResponse({ error: "Konto wymaga akceptacji administratora" }, 403);
+      throw creditError;
+    }
+    charged = true;
+    remaining = left;
 
     if (!imageUrl || typeof imageUrl !== "string") {
       return new Response(JSON.stringify({ error: "imageUrl is required" }), {
@@ -252,23 +286,18 @@ serve(async (req) => {
     } else if (lovableKey) {
       result = await generateWithLovable(lovableKey, engine, prompt, imageUrl, hasReference ? referenceImageUrl : undefined);
     } else {
-      return new Response(JSON.stringify({ error: "Brak skonfigurowanego klucza AI" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      await refund();
+      return jsonResponse({ error: "Brak skonfigurowanego klucza AI" }, 500);
     }
 
     if (!result.image) {
-      return new Response(JSON.stringify({ error: result.error ?? "AI nie zwróciło obrazu" }), {
-        status: result.status ?? 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      await refund();
+      return jsonResponse({ error: result.error ?? "AI nie zwróciło obrazu" }, result.status ?? 500);
     }
 
-    return new Response(JSON.stringify({ image: result.image }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ image: result.image, credits: remaining });
   } catch (e) {
+    await refund();
     console.error("lash-tryon error:", e);
     const msg = e instanceof Error ? e.message : "Unknown error";
     return new Response(JSON.stringify({ error: msg }), {

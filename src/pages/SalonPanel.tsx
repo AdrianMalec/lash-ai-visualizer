@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { ChevronLeft, ChevronRight, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { BookingHours } from "@/components/BookingHours";
+import { SalonPayments } from "@/components/SalonPayments";
+import { parsePriceCents } from "@/lib/payments";
 
 type Salon = { id: string; name: string; city: string; stylist: string; price: string; description: string; address: string };
 type Photo = { id: string; url: string; style_slug: string | null; custom_style: string; caption: string };
@@ -65,7 +67,7 @@ export default function SalonPanel() {
         ) : uid ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-8"><p className="text-gold font-display text-2xl">{salon.name}</p><Button asChild variant="outline" size="sm"><Link to={`/salon/${salon.id}`}>Zobacz publiczną wizytówkę</Link></Button></div>
-            <Tabs defaultValue="calendar">
+            <Tabs defaultValue={new URLSearchParams(window.location.search).has("subscription") || new URLSearchParams(window.location.search).get("tab") === "payments" ? "payments" : "calendar"}>
               <TabsList className="flex-wrap h-auto">
                 <TabsTrigger value="calendar">Kalendarz</TabsTrigger>
                 <TabsTrigger value="services">Usługi</TabsTrigger>
@@ -73,7 +75,9 @@ export default function SalonPanel() {
                 <TabsTrigger value="team">Pracownicy</TabsTrigger>
                 <TabsTrigger value="profile">Profil</TabsTrigger>
                 <TabsTrigger value="hours">Godziny rezerwacji</TabsTrigger>
+                <TabsTrigger value="payments">Płatności</TabsTrigger>
               </TabsList>
+              <TabsContent value="payments"><SalonPayments salonId={salon.id} /></TabsContent>
               <TabsContent value="calendar"><CalendarTab salonId={salon.id} /></TabsContent>
               <TabsContent value="services"><ServicesTab salonId={salon.id} /></TabsContent>
               <TabsContent value="portfolio"><PortfolioTab salonId={salon.id} uid={uid} /></TabsContent>
@@ -271,7 +275,7 @@ function ServicesTab({ salonId }: { salonId: string }) {
 
   const add = async () => {
     if (!form.name.trim()) return toast.error("Podaj nazwę usługi");
-    const { error } = await supabase.from("salon_services").insert({ ...form, salon_id: salonId });
+    const { error } = await supabase.from("salon_services").insert({ ...form, price_cents: parsePriceCents(form.price), salon_id: salonId });
     if (error) return toast.error(error.message);
     setForm({ name: "", description: "", price: "", duration_min: 60 });
     load();

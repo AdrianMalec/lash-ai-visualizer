@@ -5,6 +5,7 @@ import { Upload, Check, Sparkles, Loader2, RefreshCw, ImagePlus, X, SlidersHoriz
 import { toast } from "sonner";
 import { approveVisualization, clearSalonMatches } from "@/lib/salon-matching";
 import { styleNote } from "@/lib/booking";
+import { AI_PACK, openCheckout } from "@/lib/payments";
 
 type UiStyle = { id: string; name: string; img: string; description: string };
 
@@ -64,6 +65,22 @@ export const Scanner = () => {
   const [loading, setLoading] = useState(false);
   const [decision, setDecision] = useState<"pending" | "approved" | "rejected">("pending");
   const inputRef = useRef<HTMLInputElement>(null);
+  const [credits, setCredits] = useState<number | null>(null);
+  const [buying, setBuying] = useState(false);
+  useEffect(() => {
+    const load = async (uid?: string) => {
+      if (!uid) return setCredits(null);
+      const { data } = await supabase.from("ai_wallets").select("balance").eq("user_id", uid).maybeSingle();
+      setCredits(data?.balance ?? 0);
+    };
+    supabase.auth.getSession().then(({ data }) => load(data.session?.user.id));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { setTimeout(() => load(s?.user.id), 0); });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+  const buyPack = async () => {
+    setBuying(true);
+    try { await openCheckout("create-payment", { kind: "ai_pack" }); } catch (e) { toast.error(e instanceof Error ? e.message : "Błąd płatności"); setBuying(false); }
+  };
 
   const onUpload = async (file: File) => {
     if (file.size > 8 * 1024 * 1024) {
@@ -131,6 +148,7 @@ export const Scanner = () => {
         try {
           const body = await (error as { context?: Response }).context?.json();
           if (body?.error) msg = body.error;
+          if (body?.code === "NO_AI_CREDITS") setCredits(0);
         } catch {
           /* zostaw domyślny komunikat */
         }
@@ -138,6 +156,7 @@ export const Scanner = () => {
       }
       if (data?.error) throw new Error(data.error);
       if (!data?.image) throw new Error("Brak obrazu w odpowiedzi");
+      if (typeof data.credits === "number") setCredits(data.credits);
       setResultImage(data.image);
       setResultStyle(chosen);
       setResultNote(styleNote(mode === "custom" ? { mode, curl, lengthMm, thickness, density } : { mode, name: chosen.name }));
@@ -514,11 +533,30 @@ export const Scanner = () => {
               </div>
             </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 border border-border bg-card">
+              <div className="text-sm">
+                {credits === null ? (
+                  <span className="text-muted-foreground">Zaloguj się — nowe konto ma 3 darmowe wizualizacje.</span>
+                ) : (
+                  <span>Pozostałe wizualizacje: <span className="text-primary font-medium">{credits}</span></span>
+                )}
+              </div>
+              {credits !== null && (
+                <button
+                  onClick={buyPack}
+                  disabled={buying}
+                  className="px-4 py-2 border border-primary/40 text-[10px] tracking-[0.2em] uppercase hover:bg-primary/5 transition-luxe disabled:opacity-50 flex items-center gap-2"
+                >
+                  {buying && <Loader2 size={12} className="animate-spin" />} Kup {AI_PACK.label} · {AI_PACK.price}
+                </button>
+              )}
+            </div>
+
             {decision !== "approved" && (
               <div className="space-y-3">
                 <button
                   onClick={() => generate()}
-                  disabled={loading || !sourceImage}
+                  disabled={loading || !sourceImage || credits === 0}
                   className="w-full px-6 py-4 bg-gradient-gold text-primary-foreground text-xs tracking-[0.25em] uppercase font-medium flex items-center justify-center gap-3 hover:shadow-glow transition-luxe disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (

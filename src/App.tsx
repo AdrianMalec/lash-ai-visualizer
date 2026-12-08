@@ -11,6 +11,7 @@ import SalonPanel from "./pages/SalonPanel.tsx";
 import SalonProfile from "./pages/SalonProfile.tsx";
 import ResetPassword from "./pages/ResetPassword.tsx";
 import Bookings from "./pages/Bookings";
+import Payment from "./pages/Payment";
 import { ApprovalGuard } from "./components/ApprovalGuard";
 
 const queryClient = new QueryClient();
@@ -30,6 +31,7 @@ const App = () => (
           <Route path="/salon/:id" element={<SalonProfile />} />
           <Route path="/bookings" element={<Bookings />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/payment" element={<Payment />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
