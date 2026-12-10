@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const field = "w-full bg-background border border-border px-4 py-3 text-sm focus:border-primary outline-none";
 
@@ -89,8 +90,8 @@ const Auth = () => {
   };
 
   return (
-    <main className="min-h-screen bg-background text-foreground flex items-center justify-center px-6">
-      <div className="w-full max-w-md border border-border bg-card p-10 shadow-deep">
+    <main className="min-h-screen bg-background text-foreground flex items-center justify-center px-5 py-10">
+      <div className="w-full max-w-md border border-border rounded-lg bg-card p-6 sm:p-10 shadow-deep">
         <Link to="/" className="block text-center font-display text-3xl tracking-wider text-gold mb-2">
           LASHIQUE
         </Link>
@@ -104,18 +105,18 @@ const Auth = () => {
         )}
 
         <div className="space-y-3 mb-6">
-          <button
+          <Button
             onClick={() => social("google")}
-            className="w-full px-6 py-3 border border-border hover:border-primary text-xs tracking-[0.2em] uppercase transition-luxe"
+            variant="outline" className="h-auto w-full px-6 py-3 border border-border hover:border-primary text-xs tracking-[0.2em] uppercase transition-luxe"
           >
             Kontynuuj z Google
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={() => social("apple")}
-            className="w-full px-6 py-3 border border-border hover:border-primary text-xs tracking-[0.2em] uppercase transition-luxe"
+            variant="outline" className="h-auto w-full px-6 py-3 border border-border hover:border-primary text-xs tracking-[0.2em] uppercase transition-luxe"
           >
             Kontynuuj z Apple
-          </button>
+          </Button>
         </div>
 
         <div className="flex items-center gap-3 my-6">
@@ -127,6 +128,8 @@ const Auth = () => {
         <form onSubmit={submit} className="space-y-4">
           <input
             type="email"
+            aria-label="E-mail"
+            autoComplete="email"
             required
             placeholder="E-mail"
             value={email}
@@ -135,6 +138,8 @@ const Auth = () => {
           />
           <input
             type="password"
+            aria-label="Hasło"
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
             required
             minLength={6}
             placeholder="Hasło"
@@ -147,10 +152,10 @@ const Auth = () => {
               <div className="flex gap-2">
                 <input required inputMode="numeric" placeholder="NIP (10 cyfr)" value={salon.nip}
                   onChange={(e) => { setSalon({ ...salon, nip: e.target.value }); setNipInfo(null); }} className={field} />
-                <button type="button" onClick={checkNip}
+                <Button type="button" onClick={checkNip}
                   className="px-4 border border-border hover:border-primary text-[11px] tracking-[0.2em] uppercase whitespace-nowrap">
                   Sprawdź
-                </button>
+                </Button>
               </div>
               {nipInfo && <p className={`text-xs ${nipInfo.ok ? "text-primary" : "text-destructive"}`}>{nipInfo.text}</p>}
               <input required placeholder="Nazwa salonu" value={salon.company_name}
@@ -161,25 +166,25 @@ const Auth = () => {
                 onChange={(e) => setSalon({ ...salon, address: e.target.value })} className={field} />
             </>
           )}
-          <button
+          <Button
             type="submit"
             disabled={loading}
-            className="w-full px-6 py-4 bg-gradient-gold text-primary-foreground text-xs tracking-[0.25em] uppercase font-medium flex items-center justify-center gap-2 disabled:opacity-50"
+            className="h-auto w-full px-6 py-4 bg-gradient-gold text-primary-foreground text-xs tracking-[0.25em] uppercase font-medium flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading && <Loader2 size={14} className="animate-spin" />}
             {mode === "login" ? "Zaloguj" : mode === "salon" ? "Zarejestruj salon" : "Zarejestruj"}
-          </button>
+          </Button>
         </form>
 
         {mode === "login" && (
-          <button onClick={reset} className="mt-4 w-full text-center text-xs text-muted-foreground hover:text-primary">
+          <Button onClick={reset} variant="ghost" className="mt-4 h-auto w-full whitespace-normal text-center text-xs text-muted-foreground hover:text-primary">
             Nie pamiętasz hasła / logowałeś się przez Google? Ustaw hasło
-          </button>
+          </Button>
         )}
         <div className="mt-6 flex flex-col gap-2 text-center text-xs text-muted-foreground">
-          {mode !== "login" && <button onClick={() => setMode("login")} className="hover:text-primary">Masz konto? Zaloguj się</button>}
-          {mode !== "signup" && <button onClick={() => setMode("signup")} className="hover:text-primary">Załóż konto klientki</button>}
-          {mode !== "salon" && <button onClick={() => setMode("salon")} className="hover:text-primary">Zarejestruj salon (wymagany NIP)</button>}
+          {mode !== "login" && <Button variant="ghost" onClick={() => setMode("login")} className="hover:text-primary">Masz konto? Zaloguj się</Button>}
+          {mode !== "signup" && <Button variant="ghost" onClick={() => setMode("signup")} className="hover:text-primary">Załóż konto klientki</Button>}
+          {mode !== "salon" && <Button variant="ghost" onClick={() => setMode("salon")} className="hover:text-primary">Zarejestruj salon (wymagany NIP)</Button>}
         </div>
       </div>
     </main>

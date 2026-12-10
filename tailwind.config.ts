@@ -66,7 +66,7 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
+        sans: ['"Avenir Next"', '"Segoe UI"', 'sans-serif'],
         display: ['"Cormorant Garamond"', 'serif'],
       },
       keyframes: {

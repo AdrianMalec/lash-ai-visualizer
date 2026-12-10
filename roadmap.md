@@ -17,3 +17,7 @@
 - [ ] Add booking confirmation emails for clients and salons.
 - [ ] Add salon subscriptions and AI visualization packages.
 - [ ] Verify the complete desktop and mobile flows.
+# Visual polish and account access
+- [x] Refine homepage photography, typography, contrast and spacing.
+- [x] Restore visible sign-in and registration on desktop and mobile.
+- [x] Verify account links, mobile menu and layout at desktop and mobile sizes.
