@@ -17,6 +17,16 @@
 - [ ] Add booking confirmation emails for clients and salons.
 - [ ] Add salon subscriptions and AI visualization packages.
 - [ ] Verify the complete desktop and mobile flows.
+# Full client and salon experience
+- [ ] Add booking, refill and salon notifications; email sending waits for the sender domain and SMS sending waits for provider credentials.
+- [ ] Add salon client cards, lash mapping and signed health/photo consent forms.
+- [ ] Add refill reminders 21 days after completed visits.
+- [ ] Add verified post-visit reviews and consented before/after portfolio photos.
+- [ ] Add private iCal import/export with external busy-time conflict prevention.
+- [ ] Add home-screen installation metadata and branded icons.
+- [ ] Add a first-run salon setup wizard for services, staff, portfolio and opening hours.
+- [ ] Test the new desktop and mobile flows and deploy the new server functions.
+
 # Visual polish and account access
 - [x] Refine homepage photography, typography, contrast and spacing.
 - [x] Restore visible sign-in and registration on desktop and mobile.

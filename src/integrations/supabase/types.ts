@@ -43,9 +43,11 @@ export type Database = {
       }
       appointments: {
         Row: {
+          client_email: string
           client_id: string | null
           client_name: string
           client_phone: string
+          completed_at: string | null
           created_at: string
           deposit_cents: number
           deposit_status: string
@@ -54,6 +56,7 @@ export type Database = {
           id: string
           notes: string
           price_snapshot: string
+          refill_reminder_sent_at: string | null
           salon_id: string
           service: string
           service_id: string | null
@@ -62,9 +65,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          client_email?: string
           client_id?: string | null
           client_name: string
           client_phone?: string
+          completed_at?: string | null
           created_at?: string
           deposit_cents?: number
           deposit_status?: string
@@ -73,6 +78,7 @@ export type Database = {
           id?: string
           notes?: string
           price_snapshot?: string
+          refill_reminder_sent_at?: string | null
           salon_id: string
           service?: string
           service_id?: string | null
@@ -80,9 +86,11 @@ export type Database = {
           status?: string
         }
         Update: {
+          client_email?: string
           client_id?: string | null
           client_name?: string
           client_phone?: string
+          completed_at?: string | null
           created_at?: string
           deposit_cents?: number
           deposit_status?: string
@@ -91,6 +99,7 @@ export type Database = {
           id?: string
           notes?: string
           price_snapshot?: string
+          refill_reminder_sent_at?: string | null
           salon_id?: string
           service?: string
           service_id?: string | null
@@ -117,6 +126,208 @@ export type Database = {
             columns: ["service_id"]
             isOneToOne: false
             referencedRelation: "salon_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_connections: {
+        Row: {
+          created_at: string
+          feed_token: string
+          import_url: string
+          last_error: string
+          last_synced_at: string | null
+          salon_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          feed_token?: string
+          import_url?: string
+          last_error?: string
+          last_synced_at?: string | null
+          salon_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          feed_token?: string
+          import_url?: string
+          last_error?: string
+          last_synced_at?: string | null
+          salon_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_connections_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: true
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      external_busy_blocks: {
+        Row: {
+          ends_at: string
+          external_uid: string
+          id: string
+          salon_id: string
+          starts_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ends_at: string
+          external_uid: string
+          id?: string
+          salon_id: string
+          starts_at: string
+          updated_at?: string
+        }
+        Update: {
+          ends_at?: string
+          external_uid?: string
+          id?: string
+          salon_id?: string
+          starts_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_busy_blocks_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      health_consents: {
+        Row: {
+          answers: NonNullable<Json>
+          appointment_id: string | null
+          consent_version: string
+          id: string
+          photo_consent: boolean
+          salon_client_id: string
+          salon_id: string
+          signature_data: string
+          signed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          appointment_id?: string | null
+          consent_version?: string
+          id?: string
+          photo_consent?: boolean
+          salon_client_id: string
+          salon_id: string
+          signature_data: string
+          signed_at?: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          appointment_id?: string | null
+          consent_version?: string
+          id?: string
+          photo_consent?: boolean
+          salon_client_id?: string
+          salon_id?: string
+          signature_data?: string
+          signed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_consents_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_consents_salon_client_id_fkey"
+            columns: ["salon_client_id"]
+            isOneToOne: false
+            referencedRelation: "salon_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_consents_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lash_mappings: {
+        Row: {
+          appointment_id: string | null
+          center_mm: number
+          created_at: string
+          curl: string
+          density: string
+          id: string
+          inner_mm: number
+          notes: string
+          outer_mm: number
+          salon_client_id: string
+          salon_id: string
+          thickness: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id?: string | null
+          center_mm: number
+          created_at?: string
+          curl?: string
+          density?: string
+          id?: string
+          inner_mm: number
+          notes?: string
+          outer_mm: number
+          salon_client_id: string
+          salon_id: string
+          thickness?: string
+        }
+        Update: {
+          appointment_id?: string | null
+          center_mm?: number
+          created_at?: string
+          curl?: string
+          density?: string
+          id?: string
+          inner_mm?: number
+          notes?: string
+          outer_mm?: number
+          salon_client_id?: string
+          salon_id?: string
+          thickness?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lash_mappings_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lash_mappings_salon_client_id_fkey"
+            columns: ["salon_client_id"]
+            isOneToOne: false
+            referencedRelation: "salon_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lash_mappings_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
             referencedColumns: ["id"]
           },
         ]
@@ -286,6 +497,51 @@ export type Database = {
           },
         ]
       }
+      salon_clients: {
+        Row: {
+          client_email: string
+          client_id: string | null
+          client_name: string
+          client_phone: string
+          created_at: string
+          id: string
+          notes: string
+          salon_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_email?: string
+          client_id?: string | null
+          client_name: string
+          client_phone: string
+          created_at?: string
+          id?: string
+          notes?: string
+          salon_id: string
+          updated_at?: string
+        }
+        Update: {
+          client_email?: string
+          client_id?: string | null
+          client_name?: string
+          client_phone?: string
+          created_at?: string
+          id?: string
+          notes?: string
+          salon_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "salon_clients_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       salon_employees: {
         Row: {
           avatar_url: string | null
@@ -330,36 +586,104 @@ export type Database = {
       }
       salon_photos: {
         Row: {
+          appointment_id: string | null
           caption: string
+          client_consent: boolean
           created_at: string
           custom_style: string
           id: string
+          pair_id: string | null
+          photo_kind: string
           salon_id: string
           style_slug: string | null
           url: string
         }
         ComputedFields: never
         Insert: {
+          appointment_id?: string | null
           caption?: string
+          client_consent?: boolean
           created_at?: string
           custom_style?: string
           id?: string
+          pair_id?: string | null
+          photo_kind?: string
           salon_id: string
           style_slug?: string | null
           url: string
         }
         Update: {
+          appointment_id?: string | null
           caption?: string
+          client_consent?: boolean
           created_at?: string
           custom_style?: string
           id?: string
+          pair_id?: string | null
+          photo_kind?: string
           salon_id?: string
           style_slug?: string | null
           url?: string
         }
         Relationships: [
           {
+            foreignKeyName: "salon_photos_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "salon_photos_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      salon_reviews: {
+        Row: {
+          appointment_id: string
+          client_id: string
+          comment: string
+          created_at: string
+          id: string
+          rating: number
+          salon_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id: string
+          client_id: string
+          comment?: string
+          created_at?: string
+          id?: string
+          rating: number
+          salon_id: string
+          updated_at?: string
+        }
+        Update: {
+          appointment_id?: string
+          client_id?: string
+          comment?: string
+          created_at?: string
+          id?: string
+          rating?: number
+          salon_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "salon_reviews_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "salon_reviews_salon_id_fkey"
             columns: ["salon_id"]
             isOneToOne: false
             referencedRelation: "salons"
@@ -537,6 +861,20 @@ export type Database = {
         }
         Returns: string
       }
+      book_appointment_v2: {
+        Args: {
+          p_appointment?: string
+          p_email?: string
+          p_employee: string
+          p_name: string
+          p_notes?: string
+          p_phone: string
+          p_salon: string
+          p_service: string
+          p_start: string
+        }
+        Returns: string
+      }
       booking_salons: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -591,6 +929,14 @@ export type Database = {
       }
       owns_salon: { Args: { _salon_id: string }; Returns: boolean }
       refund_ai_credit: { Args: { p_user: string }; Returns: undefined }
+      replace_external_busy_blocks: {
+        Args: { p_events: Json; p_salon: string }
+        Returns: number
+      }
+      submit_review: {
+        Args: { p_appointment: string; p_comment?: string; p_rating: number }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "admin" | "user"
