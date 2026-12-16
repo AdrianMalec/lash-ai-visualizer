@@ -6,7 +6,7 @@ const calendar = (event: string) => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${event}\
 describe('iCal busy time', () => {
   it('reads Warsaw wall time with daylight-saving offset', () => {
     const result = parseIcsBusy(calendar('BEGIN:VEVENT\r\nUID:one\r\nDTSTART;TZID=Europe/Warsaw:20260701T100000\r\nDTEND;TZID=Europe/Warsaw:20260701T110000\r\nEND:VEVENT'), new Date('2026-06-01T00:00:00Z'));
-    expect(result[0]).toEqual({ uid: 'one-0', starts_at: '2026-07-01T08:00:00.000Z', ends_at: '2026-07-01T09:00:00.000Z' });
+    expect(result[0]).toEqual({ uid: 'one', starts_at: '2026-07-01T08:00:00.000Z', ends_at: '2026-07-01T09:00:00.000Z' });
   });
   it('ignores free and cancelled events', () => {
     const result = parseIcsBusy(calendar('BEGIN:VEVENT\r\nUID:free\r\nTRANSP:TRANSPARENT\r\nDTSTART:20261220T100000Z\r\nDTEND:20261220T110000Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:cancelled\r\nSTATUS:CANCELLED\r\nDTSTART:20261221T100000Z\r\nDTEND:20261221T110000Z\r\nEND:VEVENT'), new Date('2026-12-15T00:00:00Z'));

@@ -1,14 +1,10 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { validNip } from "./nip.ts";
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-export const validNip = (nip: string) => {
-  if (!/^\d{10}$/.test(nip)) return false;
-  const w = [6, 5, 7, 2, 3, 4, 5, 6, 7];
-  const sum = w.reduce((s, x, i) => s + x * +nip[i], 0);
-  return sum % 11 === +nip[9];
-};
+export { validNip };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
