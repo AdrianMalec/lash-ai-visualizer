@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { CalendarDays, Check, Loader2, Sparkles, X } from 'lucide-react';
 
-type Result = { paid: boolean; kind?: 'ai_pack' | 'deposit'; credits?: number; appointmentId?: string | null; bookingError?: string | null; error?: string };
+type Result = { paid: boolean; kind?: 'ai_pack' | 'deposit'; credits?: number; appointmentId?: string | null; bookingError?: string | null; simulated?: boolean; error?: string };
 
 export default function Payment() {
   const [params] = useSearchParams();
@@ -32,7 +32,7 @@ export default function Payment() {
     return () => { active = false; };
   }, [sessionId, attempt]);
 
-  const shell = (children: React.ReactNode) => <main className="min-h-screen bg-background flex items-center justify-center px-6"><div className="max-w-lg w-full border border-border bg-card p-8 md:p-10 text-center space-y-5">{children}</div></main>;
+  const shell = (children: React.ReactNode) => <main className="min-h-screen bg-background flex items-center justify-center px-6"><div className="max-w-lg w-full border border-border bg-card p-8 md:p-10 text-center space-y-5">{children}{result?.simulated && <p className="text-xs text-muted-foreground">Płatność symulowana (tryb testowy) – nic nie zostało pobrane.</p>}</div></main>;
 
   if (cancelled) return shell(<><X className="mx-auto text-muted-foreground" size={40} /><h1 className="font-display text-4xl">Płatność przerwana</h1><p className="text-muted-foreground">Nic nie zostało pobrane. Możesz wrócić i spróbować ponownie.</p><div className="flex flex-wrap justify-center gap-3"><Button asChild><Link to="/bookings">Rezerwacje</Link></Button><Button asChild variant="outline"><Link to="/#scanner">Skaner AI</Link></Button></div></>);
   if (!sessionId) return shell(<><h1 className="font-display text-4xl">Brak płatności</h1><Button asChild><Link to="/">Strona główna</Link></Button></>);

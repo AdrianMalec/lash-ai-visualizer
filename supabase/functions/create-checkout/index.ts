@@ -1,7 +1,8 @@
 import Stripe from 'https://esm.sh/stripe@18.5.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { SALON_PRICE_ID, SALON_PRODUCT_ID, STRIPE_API_VERSION } from '../_shared/payment-config.ts';
+import { STRIPE_API_VERSION, salonPlanPriceData } from '../_shared/payment-config.ts';
+import { mockPeriodEnd, mockSubscriptionStatus, resolvePaymentsMode } from '../_shared/payments-mode.ts';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -15,27 +16,44 @@ Deno.serve(async req => {
     if (!token) return json({ error: 'Zaloguj się, aby wykupić abonament' }, 401);
     const url = Deno.env.get('SUPABASE_URL');
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const mode = resolvePaymentsMode(Deno.env.get('PAYMENTS_MODE'));
     const stripeKey = Deno.env.get('STRIPE_SECRET_KEY');
-    if (!url || !serviceKey || !stripeKey) return json({ error: 'Abonamenty są chwilowo niedostępne' }, 500);
+    if (!url || !serviceKey || (mode === 'stripe' && !stripeKey)) return json({ error: 'Abonamenty są chwilowo niedostępne' }, 500);
     const db = createClient(url, serviceKey, { auth: { persistSession: false } });
     const { data: auth, error: authError } = await db.auth.getUser(token);
     if (authError || !auth.user?.email) return json({ error: 'Zaloguj się ponownie' }, 401);
     const { data: salon, error: salonError } = await db.from('salons').select('id').eq('owner_id', auth.user.id).maybeSingle();
     if (salonError || !salon) return json({ error: 'To konto nie ma przypisanego salonu' }, 404);
     const { data: localSubscription } = await db.from('salon_subscriptions').select('*').eq('salon_id', salon.id).maybeSingle();
-    const stripe = new Stripe(stripeKey, { apiVersion: STRIPE_API_VERSION });
-    let customers = await stripe.customers.list({ email: auth.user.email, limit: 1 });
+    const originHeader = req.headers.get('origin') ?? '';
+    const origin = /^https?:\/\//.test(originHeader) ? originHeader : 'http://localhost:8080';
+
+    if (mode === 'mock') {
+      // Symulacja: abonament od razu aktywny na 30 dni, bez Stripe.
+      const now = new Date();
+      if (mockSubscriptionStatus(localSubscription, now).status === 'active') {
+        return json({ error: 'Ten salon ma już aktywny abonament' }, 409);
+      }
+      const { error: upsertError } = await db.from('salon_subscriptions').upsert({
+        salon_id: salon.id, status: 'active', current_period_end: mockPeriodEnd(now),
+        ...(localSubscription?.trial_ends_at ? { trial_ends_at: localSubscription.trial_ends_at } : {}),
+        updated_at: now.toISOString(),
+      });
+      if (upsertError) throw new Error('Nie udało się aktywować abonamentu');
+      return json({ url: `${origin}/salon?subscription=success` });
+    }
+
+    const stripe = new Stripe(stripeKey!, { apiVersion: STRIPE_API_VERSION });
+    const customers = await stripe.customers.list({ email: auth.user.email, limit: 1 });
     let customer = customers.data[0];
     if (!customer) customer = await stripe.customers.create({ email: auth.user.email, metadata: { user_id: auth.user.id, salon_id: salon.id } });
     const subscriptions = await stripe.subscriptions.list({ customer: customer.id, status: 'all', limit: 20 });
-    const existing = subscriptions.data.find(item => ['active', 'trialing'].includes(item.status) && item.items.data.some(line => line.price.product === SALON_PRODUCT_ID));
+    const existing = subscriptions.data.find(item => ['active', 'trialing'].includes(item.status) && item.metadata?.salon_id === salon.id);
     if (existing) return json({ error: 'Ten salon ma już aktywny abonament lub okres próbny' }, 409);
     const trialEnd = localSubscription?.trial_ends_at ? new Date(localSubscription.trial_ends_at).getTime() : 0;
     const trialDays = Math.max(0, Math.ceil((trialEnd - Date.now()) / 86400000));
-    const originHeader = req.headers.get('origin') ?? '';
-    const origin = /^https?:\/\//.test(originHeader) ? originHeader : 'http://localhost:8080';
     const session = await stripe.checkout.sessions.create({
-      mode: 'subscription', customer: customer.id, line_items: [{ price: SALON_PRICE_ID, quantity: 1 }],
+      mode: 'subscription', customer: customer.id, line_items: [{ price_data: salonPlanPriceData(), quantity: 1 }],
       client_reference_id: salon.id, metadata: { salon_id: salon.id },
       subscription_data: {
         metadata: { salon_id: salon.id, user_id: auth.user.id },
