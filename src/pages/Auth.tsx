@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -78,15 +77,13 @@ const Auth = () => {
 
   const social = async (provider: "google" | "apple") => {
     sessionStorage.setItem("auth-next", next);
-    const result = await lovable.auth.signInWithOAuth(provider, {
-      redirect_uri: window.location.origin,
+    // Supabase Auth przekierowuje do dostawcy (Google / Apple) i z powrotem na /auth,
+    // gdzie onAuthStateChange przenosi zalogowaną osobę dalej.
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/auth` },
     });
-    if (result.error) {
-      toast.error(result.error instanceof Error ? result.error.message : "Błąd logowania");
-      return;
-    }
-    if (result.redirected) return;
-    navigate(next);
+    if (error) toast.error(error.message || "Błąd logowania");
   };
 
   return (

@@ -36,10 +36,25 @@ export function rankMatches(salons: RealSalon[], photos: PortfolioCandidate[], s
   }).sort((a, b) => b.match - a.match || a.id.localeCompare(b.id)).slice(0, 3);
 }
 
-export function portfolioPath(url: string, baseUrl: string, ownerId: string): string | null {
+/**
+ * Adresy, pod którymi Storage tego projektu może występować w zapisanych URL-ach zdjęć.
+ * W lokalnym Supabase funkcje widzą API jako http://kong:8000, a przeglądarka zapisuje
+ * adresy http://127.0.0.1:54321 – oba wskazują na tę samą instancję.
+ */
+export function storageOrigins(supabaseUrl: string, publicUrl?: string | null): string[] {
+  const origins = [supabaseUrl];
+  if (publicUrl) origins.push(publicUrl);
+  try {
+    if (new URL(supabaseUrl).hostname === "kong") origins.push("http://127.0.0.1:54321", "http://localhost:54321");
+  } catch { /* nieprawidłowy adres – zostaje tylko supabaseUrl */ }
+  return origins;
+}
+
+export function portfolioPath(url: string, baseUrl: string | string[], ownerId: string): string | null {
   try {
     const parsed = new URL(url);
-    if (parsed.origin !== new URL(baseUrl).origin) return null;
+    const allowed = (Array.isArray(baseUrl) ? baseUrl : [baseUrl]).map(u => { try { return new URL(u).origin; } catch { return null; } });
+    if (!allowed.includes(parsed.origin)) return null;
     const prefix = /^\/storage\/v1\/object\/(?:sign|public|authenticated)\/salon-media\//;
     if (!prefix.test(parsed.pathname)) return null;
     const path = decodeURIComponent(parsed.pathname.replace(prefix, ""));

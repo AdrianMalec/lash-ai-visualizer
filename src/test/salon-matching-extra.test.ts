@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rankMatches, portfolioPath, type PortfolioCandidate, type RealSalon } from '../../supabase/functions/match-salons/matching';
+import { rankMatches, portfolioPath, storageOrigins, type PortfolioCandidate, type RealSalon } from '../../supabase/functions/match-salons/matching';
 
 const salon = (id: string): RealSalon => ({ id, name: id, city: '', stylist: '', price: '', owner_id: `owner-${id}` });
 const photo = (id: string, salonId: string): PortfolioCandidate => ({ id, salon_id: salonId, url: id, caption: '', style_slug: null, custom_style: '' });
@@ -49,5 +49,20 @@ describe('portfolioPath – bezpieczeństwo ścieżek', () => {
   it('odrzuca inne buckety i niepoprawne adresy', () => {
     expect(portfolioPath(`${base}/storage/v1/object/public/other-bucket/owner-a/x.jpg`, base, 'owner-a')).toBeNull();
     expect(portfolioPath('to-nie-jest-url', base, 'owner-a')).toBeNull();
+  });
+});
+
+describe('portfolioPath w lokalnym Supabase', () => {
+  const owner = '11111111-1111-1111-1111-111111111111';
+  const local = `http://127.0.0.1:54321/storage/v1/object/public/salon-media/${owner}/a.jpg`;
+
+  it('akceptuje adres z przeglądarki, gdy funkcja widzi API jako kong:8000', () => {
+    expect(portfolioPath(local, 'http://kong:8000', owner)).toBeNull();
+    expect(portfolioPath(local, storageOrigins('http://kong:8000'), owner)).toBe(`${owner}/a.jpg`);
+  });
+
+  it('w chmurze nie dodaje adresów lokalnych', () => {
+    expect(storageOrigins('https://abc.supabase.co')).toEqual(['https://abc.supabase.co']);
+    expect(portfolioPath(local, storageOrigins('https://abc.supabase.co'), owner)).toBeNull();
   });
 });

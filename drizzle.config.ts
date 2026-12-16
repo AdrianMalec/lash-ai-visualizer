@@ -5,6 +5,7 @@ export default defineConfig({
   schema: "./drizzle/schema.ts",
   out: "./drizzle/migrations",
   dbCredentials: {
-    url: process.env["LOVABLE_DB_MIGRATION_URL"] ?? "",
+    // Domyślnie lokalna baza z `npx supabase start`; dla chmury ustaw DATABASE_URL.
+    url: process.env["DATABASE_URL"] ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
   },
 });
