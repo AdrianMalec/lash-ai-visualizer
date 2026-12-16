@@ -69,7 +69,7 @@ export const Scanner = () => {
   const [saved, setSaved] = useState(false);
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [decision, setDecision] = useState<"pending" | "approved" | "rejected">("pending");
+  const [decision, setDecision] = useState<"pending" | "rejected">("pending");
   const inputRef = useRef<HTMLInputElement>(null);
   const [credits, setCredits] = useState<number | null>(null);
   const [buying, setBuying] = useState(false);
@@ -179,7 +179,9 @@ export const Scanner = () => {
       setResultImage(image);
       setResultStyle(chosen);
       setResultNote(note);
-      toast.success(`Stylizacja ${chosen.name} gotowa`);
+      toast.success(`Stylizacja ${chosen.name} gotowa — dobieramy salony`);
+      // Dopasowanie salonów startuje od razu po wygenerowaniu, bez dodatkowego kliknięcia.
+      approveVisualization({ style: chosen.id, image, note, label: chosen.name });
       setSaved(false);
       saveVisualization({ image, style: chosen.id, styleName: chosen.name, note })
         .then(() => setSaved(true))
@@ -198,14 +200,9 @@ export const Scanner = () => {
     }
   };
 
-  const approve = () => {
+  const showSalons = () => {
     if (!resultImage || !resultStyle) return;
-    setDecision("approved");
-    approveVisualization({ style: resultStyle.id, image: resultImage, note: resultNote });
-    toast.success("Świetnie! Dobieramy salony pod tę stylizację");
-    setTimeout(() => {
-      document.getElementById("salons")?.scrollIntoView({ behavior: "smooth" });
-    }, 200);
+    document.getElementById("salons")?.scrollIntoView({ behavior: "smooth" });
   };
 
   const reject = () => {
@@ -592,7 +589,7 @@ export const Scanner = () => {
               )}
             </div>
 
-            {decision !== "approved" && (
+            {(
               <div className="space-y-3">
                 <button
                   onClick={() => generate()}
@@ -623,7 +620,7 @@ export const Scanner = () => {
             {resultImage && decision === "pending" && !loading && (
               <div className="space-y-4 p-5 border border-primary/30 bg-primary/5">
                 <div className="text-[10px] tracking-[0.3em] uppercase text-primary text-center">
-                  Podoba Ci się efekt?
+                  Dobieramy salony pod tę stylizację
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <button
@@ -633,12 +630,18 @@ export const Scanner = () => {
                     <X size={14} /> Odrzuć
                   </button>
                   <button
-                    onClick={approve}
+                    onClick={showSalons}
                     className="px-4 py-3 bg-gradient-gold text-primary-foreground text-[11px] tracking-[0.25em] uppercase font-medium flex items-center justify-center gap-2 hover:shadow-glow transition-luxe"
                   >
-                    <Check size={14} /> Zatwierdź
+                    <Check size={14} /> Pokaż salony
                   </button>
                 </div>
+                <Link
+                  to="/visualizations"
+                  className="block text-center text-[10px] tracking-[0.25em] uppercase text-muted-foreground hover:text-primary transition-luxe"
+                >
+                  Porównaj z poprzednimi wizualizacjami →
+                </Link>
               </div>
             )}
 
@@ -662,21 +665,6 @@ export const Scanner = () => {
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {decision === "approved" && (
-              <div className="p-5 border border-primary/40 bg-primary/5 text-center space-y-3">
-                <div className="text-[10px] tracking-[0.3em] uppercase text-primary">
-                  Stylizacja zatwierdzona
-                </div>
-                <div className="font-display text-2xl text-gold">{resultStyle?.name}</div>
-                <button
-                  onClick={() => { setDecision("pending"); clearSalonMatches(); }}
-                  className="text-[10px] tracking-[0.3em] uppercase text-muted-foreground hover:text-primary transition-luxe"
-                >
-                  ← Wróć do wyboru
-                </button>
               </div>
             )}
 

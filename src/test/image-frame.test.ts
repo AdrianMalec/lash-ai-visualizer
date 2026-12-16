@@ -62,3 +62,16 @@ describe("visualization expiry", () => {
     expect(expiryLabel("2026-12-16T20:00:00Z", now)).toBe("Wygasa w ciągu doby");
   });
 });
+
+import { bookingLink, matchLink, visualizationNote } from "@/lib/visualizations";
+
+describe("reuse of saved visualizations", () => {
+  it("builds the matching and booking links", () => {
+    expect(matchLink("abc-1")).toBe("/?vis=abc-1#salons");
+    expect(bookingLink({ note: "Stylizacja: Cat Eye", style_name: "Cat Eye" })).toBe("/bookings?note=Stylizacja%3A%20Cat%20Eye");
+    expect(bookingLink({ note: "", style_name: "" })).toBe("/bookings");
+  });
+  it("falls back to the style name when the note is empty", () => {
+    expect(visualizationNote({ note: "", style_name: "Fox Eye" })).toBe("Stylizacja: Fox Eye");
+  });
+});
