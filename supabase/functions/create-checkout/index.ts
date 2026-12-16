@@ -29,11 +29,13 @@ Deno.serve(async req => {
     const origin = /^https?:\/\//.test(originHeader) ? originHeader : 'http://localhost:8080';
 
     if (mode === 'mock') {
-      // Symulacja: abonament od razu aktywny na 30 dni, bez Stripe.
+      // Symulacja: najpierw symulowana bramka /mock-checkout, a po „zapłacie” (confirm: true) abonament aktywny na 30 dni.
       const now = new Date();
       if (mockSubscriptionStatus(localSubscription, now).status === 'active') {
         return json({ error: 'Ten salon ma już aktywny abonament' }, 409);
       }
+      const body = await req.json().catch(() => null) as { confirm?: unknown } | null;
+      if (body?.confirm !== true) return json({ url: `${origin}/mock-checkout?kind=subscription` });
       const { error: upsertError } = await db.from('salon_subscriptions').upsert({
         salon_id: salon.id, status: 'active', current_period_end: mockPeriodEnd(now),
         ...(localSubscription?.trial_ends_at ? { trial_ends_at: localSubscription.trial_ends_at } : {}),

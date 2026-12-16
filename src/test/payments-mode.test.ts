@@ -74,5 +74,6 @@ describe('ceny wysyłane do Stripe Checkout', () => {
   });
   it('abonament kosztuje tyle samo na stronie i w Stripe', () => {
     expect(SALON_PLAN.price).toBe(`${SALON_PLAN_AMOUNT / 100} zł / miesiąc`);
+    expect(SALON_PLAN.amountCents).toBe(SALON_PLAN_AMOUNT);
   });
 });

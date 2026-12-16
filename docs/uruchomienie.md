@@ -126,11 +126,25 @@ Tryb płatności wybiera zmienna `PAYMENTS_MODE` w `supabase/functions/.env`. Po
 | | `PAYMENTS_MODE=mock` (domyślnie) | `PAYMENTS_MODE=stripe` |
 |---|---|---|
 | Konto zewnętrzne | niepotrzebne | darmowe konto Stripe, klucz testowy `sk_test_…` |
-| Co widzi użytkownik | po kliknięciu „Zapłać” od razu ekran potwierdzenia z dopiskiem „Płatność symulowana” | formularz Stripe Checkout, płatność kartą testową |
+| Co widzi użytkownik | symulowaną bramkę `/mock-checkout` (karta albo BLIK, „Zapłać” lub „Anuluj i wróć”), potem ekran potwierdzenia z dopiskiem „Płatność symulowana” | formularz Stripe Checkout, płatność kartą testową |
 | Zadatek za wizytę, pakiet AI | zamówienie w `payment_orders` od razu oznaczone jako opłacone, wizyta lub kredyty dodane tak jak po prawdziwej płatności | jak obok, po potwierdzeniu płatności przez Stripe |
-| Abonament salonu | „Wykup abonament” od razu ustawia status „Aktywny” na 30 dni; przycisk „Anuluj abonament (symulacja)” go anuluje | Checkout w trybie subskrypcji z okresem próbnym; „Zarządzaj abonamentem” otwiera portal klienta Stripe |
+| Abonament salonu | „Wykup abonament” prowadzi do symulowanej bramki, a po zapłacie ustawia status „Aktywny” na 30 dni; przycisk „Anuluj abonament (symulacja)” go anuluje | Checkout w trybie subskrypcji z okresem próbnym; „Zarządzaj abonamentem” otwiera portal klienta Stripe |
 
 Pusta lub brakująca zmienna oznacza `mock`. Literówka (np. `strpie`) jest błędem, a nie cichym przełączeniem trybu. Symulowane płatności mają identyfikator `cs_mock_…`; w trybie `stripe` funkcja `verify-payment` ich nie przyjmuje, a w trybie `mock` nie uznaje prawdziwych sesji Stripe za opłacone.
+
+### Symulowana bramka (`PAYMENTS_MODE=mock`)
+
+Strona `/mock-checkout` wygląda jak bramka płatności, ale niczego nie wysyła na zewnątrz. Przyjmuje:
+
+| Metoda | Dane | Wynik |
+|---|---|---|
+| Karta | `4242 4242 4242 4242` | płatność udana |
+| Karta | `4000 0000 0000 0002` | „Bank odrzucił płatność” |
+| Karta | `4000 0000 0000 9995` | „Brak wystarczających środków” |
+| BLIK | dowolne 6 cyfr | płatność udana (po chwili „potwierdzenia w aplikacji banku”) |
+| BLIK | `000000` | kod odrzucony |
+
+Dla karty: dowolna przyszła data ważności (MM/RR), dowolne 3 cyfry CVC i imię i nazwisko. Karty testowe można wstawić jednym kliknięciem z listy „Karty testowe” pod formularzem. „Anuluj i wróć” kończy płatność bez pobrania – zamówienie zostaje nieopłacone.
 
 ### Stripe w trybie testowym krok po kroku
 
