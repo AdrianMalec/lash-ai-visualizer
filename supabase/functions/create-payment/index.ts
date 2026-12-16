@@ -1,5 +1,5 @@
-import Stripe from 'https://esm.sh/stripe@18.5.0';
-import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
+import Stripe from 'npm:stripe@18.5.0';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3.25.76';
 import { AI_PACK_AMOUNT, AI_PACK_CREDITS, CURRENCY, STRIPE_API_VERSION, aiPackPriceData, depositPriceData } from '../_shared/payment-config.ts';

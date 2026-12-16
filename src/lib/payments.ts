@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { functionErrorMessage } from '@/lib/function-errors';
 
 export const AI_PACK = { credits: 10, label: '10 wizualizacji AI', price: '5 zł' };
 export const SALON_PLAN = { price: '99 zł / miesiąc', trialDays: 14 };
@@ -18,15 +19,7 @@ export const formatPln = (cents: number) =>
 
 async function invokeForUrl(name: string, body?: object) {
   const { data, error } = await supabase.functions.invoke<{ url?: string; error?: string }>(name, { body: body ?? {} });
-  if (error) {
-    let message = 'Nie udało się otworzyć płatności';
-    const response = (error as { context?: Response }).context;
-    if (response instanceof Response) {
-      const parsed = await response.json().catch(() => null);
-      if (typeof parsed?.error === 'string') message = parsed.error;
-    }
-    throw new Error(message);
-  }
+  if (error) throw new Error(await functionErrorMessage(error, name, 'Nie udało się otworzyć płatności'));
   if (!data?.url) throw new Error(data?.error ?? 'Nie udało się otworzyć płatności');
   return data.url;
 }
