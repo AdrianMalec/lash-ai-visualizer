@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { functionErrorMessage } from '@/lib/function-errors';
 import { Button } from '@/components/ui/button';
 import { CalendarDays, Check, Loader2, Sparkles, X } from 'lucide-react';
 
@@ -21,9 +22,7 @@ export default function Payment() {
     supabase.functions.invoke<Result>('verify-payment', { body: { session_id: sessionId } }).then(async ({ data, error: invokeError }) => {
       if (!active) return;
       if (invokeError) {
-        const response = (invokeError as { context?: Response }).context;
-        const body = response instanceof Response ? await response.json().catch(() => null) : null;
-        setError(body?.error ?? 'Nie udało się sprawdzić płatności.');
+        setError(await functionErrorMessage(invokeError, 'verify-payment', 'Nie udało się sprawdzić płatności.'));
         return;
       }
       if (data && !data.paid && attempt < 5) { setTimeout(() => active && setAttempt(a => a + 1), 2500); return; }
