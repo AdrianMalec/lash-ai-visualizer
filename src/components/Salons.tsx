@@ -5,7 +5,8 @@ import { type ApprovedVisualization, type SalonMatch } from "@/lib/salon-matchin
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MapPin, Sparkles, Eye, Loader2, RefreshCw, LogIn } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { loadVisualization, visualizationNote } from "@/lib/visualizations";
 import { SalonDirectory } from "@/components/SalonDirectory";
 
 type Result = { matches: SalonMatch[]; analyzedPhotos: number; skippedPhotos: number; emptyReason: string | null };
@@ -26,6 +27,24 @@ export const Salons = () => {
   const [retry, setRetry] = useState(0);
   const [opened, setOpened] = useState<SalonMatch | null>(null);
   const version = useRef(0);
+  const [params, setParams] = useSearchParams();
+  const savedId = params.get("vis");
+
+  // Zapisana wizualizacja wybrana na stronie „Moje wizualizacje” (/?vis=<id>) – dopasowanie startuje od razu.
+  useEffect(() => {
+    if (!savedId) return;
+    let active = true;
+    setLoading(true); setError(null); setResult(null);
+    loadVisualization(savedId)
+      .then(v => {
+        if (!active) return;
+        version.current++;
+        setApproved({ style: v.style, image: v.image, note: visualizationNote(v), label: v.style_name });
+        setTimeout(() => document.getElementById("salons")?.scrollIntoView({ behavior: "smooth" }), 100);
+      })
+      .catch(e => { if (active) { setLoading(false); setError(e instanceof Error ? e.message : "Nie udało się wczytać wizualizacji"); } });
+    return () => { active = false; };
+  }, [savedId]);
 
   useEffect(() => {
     const onApproved = (event: Event) => {
@@ -89,7 +108,7 @@ export const Salons = () => {
         <div className="text-center mb-14 animate-float-in">
           <span className="text-xs tracking-[0.4em] text-primary uppercase">04 — Match</span>
           <h2 className="font-display text-5xl md:text-7xl mt-4 mb-6">Salony pod <span className="text-gold italic">Twoją</span> wizję</h2>
-          {approved && <div className="inline-flex items-center gap-3 text-sm text-primary"><Sparkles size={16} />{styles.find(s => s.slug === approved.style)?.name || "Twoja wizualizacja"}</div>}
+          {approved && <div className="flex flex-col items-center gap-3"><img src={approved.image} alt="Wizualizacja, dla której dobieramy salony" className="h-40 w-auto max-w-[240px] object-contain border border-border bg-card" /><div className="inline-flex items-center gap-3 text-sm text-primary"><Sparkles size={16} />{approved.label || styles.find(s => s.slug === approved.style)?.name || "Twoja wizualizacja"}</div>{savedId && <div className="flex gap-3 text-xs"><Link to="/visualizations" className="text-muted-foreground hover:text-primary">← Wybierz inną wizualizację</Link><button className="text-muted-foreground hover:text-primary" onClick={() => { setParams({}, { replace: true }); window.dispatchEvent(new Event("lash:reset")); }}>Wyczyść</button></div>}</div>}
         </div>
 
         {!approved && <><p className="text-center text-muted-foreground">Zatwierdź wizualizację, aby znaleźć pasujące prace salonów.</p><SalonDirectory /></>}

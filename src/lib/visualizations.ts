@@ -55,6 +55,37 @@ export async function listVisualizations(): Promise<SavedVisualization[]> {
   return rows.map((r) => ({ ...r, url: urls.get(r.image_path) ?? undefined }));
 }
 
+/** Wczytuje zapisaną wizualizację jako data URL (wymagany przez dopasowanie salonów). */
+export async function loadVisualization(id: string): Promise<SavedVisualization & { image: string }> {
+  const { data, error } = await supabase
+    .from("client_visualizations")
+    .select("id,image_path,style,style_name,note,created_at,expires_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Ta wizualizacja wygasła albo nie należy do Twojego konta");
+  const file = await supabase.storage.from(VISUALIZATION_BUCKET).download(data.image_path);
+  if (file.error) throw file.error;
+  const image = await new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as string);
+    r.onerror = () => reject(new Error("Nie udało się odczytać wizualizacji"));
+    r.readAsDataURL(file.data);
+  });
+  return { ...(data as SavedVisualization), image };
+}
+
+/** Opis stylizacji przekazywany do rezerwacji jako uwaga do wizyty. */
+export function visualizationNote(v: Pick<SavedVisualization, "note" | "style_name">) {
+  return (v.note || (v.style_name ? `Stylizacja: ${v.style_name}` : "")).slice(0, 500);
+}
+
+export const matchLink = (id: string) => `/?vis=${encodeURIComponent(id)}#salons`;
+export const bookingLink = (v: Pick<SavedVisualization, "note" | "style_name">) => {
+  const note = visualizationNote(v);
+  return note ? `/bookings?note=${encodeURIComponent(note)}` : "/bookings";
+};
+
 export async function deleteVisualization(v: Pick<SavedVisualization, "id" | "image_path">) {
   const { error } = await supabase.from("client_visualizations").delete().eq("id", v.id);
   if (error) throw error;
