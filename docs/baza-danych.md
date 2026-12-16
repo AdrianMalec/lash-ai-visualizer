@@ -27,7 +27,7 @@ erDiagram
   SALONS ||--o{ SALON_REVIEWS : opinie
   SALON_EMPLOYEES |o--o{ APPOINTMENTS : prowadzi
   SALON_SERVICES |o--o{ APPOINTMENTS : dotyczy
-  APPOINTMENTS |o--o{ PAYMENT_ORDERS : zaliczka
+  APPOINTMENTS |o--o{ PAYMENT_ORDERS : zadatek
   APPOINTMENTS ||--o| SALON_REVIEWS : ocena
   SALON_CLIENTS ||--o{ LASH_MAPPINGS : "mapy rzęs"
   SALON_CLIENTS ||--o{ HEALTH_CONSENTS : zgody
@@ -200,7 +200,7 @@ erDiagram
 |---|---|---|
 | `has_role(user, role)` | funkcja | Sprawdza rolę; używana w politykach RLS. |
 | `owns_salon(salon_id)` | funkcja | Czy zalogowany użytkownik jest zaakceptowanym właścicielem salonu. |
-| `handle_new_user()` | trigger na `auth.users` | Tworzy profil (status `pending`) i portfel z 3 kredytami AI. |
+| `handle_new_user()` | trigger na `auth.users` | Tworzy profil (salon: status `pending`; klientka: `approved` od migracji 0009) i portfel z 3 kredytami AI. |
 | `booking_salons()` | RPC | Lista salonów zaakceptowanych kont. |
 | `booking_slots(salon, usługa, pracownik, dzień)` | RPC | Wolne terminy co 15 min z uwzględnieniem godzin, wizyt i zajętości zewnętrznej. |
 | `book_appointment_v2(...)` | RPC | Rezerwacja lub zmiana terminu z blokadą `pg_advisory_xact_lock`. |

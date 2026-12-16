@@ -7,7 +7,7 @@ Dokument opisuje wymagania, które realizuje obecna wersja systemu (stan na grud
 | Rola | Opis |
 |---|---|
 | Gość | Niezalogowana osoba przeglądająca stronę główną, galerię stylizacji i publiczne profile salonów. |
-| Klientka | Zarejestrowane konto typu `user`, zaakceptowane przez administratora. |
+| Klientka | Zarejestrowane konto typu `user`, aktywne po potwierdzeniu adresu e-mail (od migracji `0009` bez akceptacji administratora). |
 | Salon | Konto typu `salon` (firma z NIP), zaakceptowane przez administratora, właściciel rekordu w tabeli `salons`. |
 | Administrator | Użytkownik z rolą `admin` w tabeli `user_roles`. |
 
@@ -40,7 +40,7 @@ Dokument opisuje wymagania, które realizuje obecna wersja systemu (stan na grud
 | ID | Wymaganie | Realizacja |
 |---|---|---|
 | WF-20 | System porównuje zatwierdzoną wizualizację ze zdjęciami portfolio salonów i pokazuje maks. 3 najlepiej pasujące salony wraz ze zdjęciami-dowodami. | `supabase/functions/match-salons` |
-| WF-21 | Do rankingu biorą udział tylko salony zaakceptowanych kont typu `salon`; brak zdjęć = brak wyniku (system niczego nie symuluje). | `eligibleSalons()`, `rankMatches()` |
+| WF-21 | W rankingu biorą udział tylko salony zaakceptowanych kont typu `salon`; brak zdjęć = brak wyniku (system niczego nie symuluje). | `eligibleSalons()`, `rankMatches()` |
 | WF-22 | Zdjęcie jest dopasowaniem tylko, gdy rzęsy są na nim widoczne i ocena łączna wynosi co najmniej 70/100. | `rankMatches()` |
 | WF-23 | Ocena łączna = 60% porównania wizualnego + 40% zgodności profilu cech rzęs; oznaczenie stylu przez salon daje najwyżej +3. | `combinedScore()`, `profileSimilarity()`, `shortlist()` |
 | WF-24 | Dopasowanie startuje automatycznie po wygenerowaniu wizualizacji. | zdarzenie `lash:approved`, `src/components/Salons.tsx` |
@@ -65,10 +65,10 @@ Dokument opisuje wymagania, które realizuje obecna wersja systemu (stan na grud
 | WF-41 | Karta klientki: dane kontaktowe, historia, mapa rzęs (długości 4–20 mm w 3 strefach, skręt, grubość, gęstość). | `ClientCards.tsx`, `salon_clients`, `lash_mappings` |
 | WF-42 | Zgoda zdrowotna i zgoda na publikację zdjęć z podpisem odręcznym. | `SignaturePad.tsx`, `health_consents` |
 | WF-43 | Termin uzupełnienia rzęs liczony 21 dni po zrealizowanej wizycie i pokazywany w karcie klientki (bez wysyłki powiadomień). | `refillDate()` w `src/lib/crm.ts`, `ClientCards.tsx` |
-| WF-46 | Salon oznacza wizytę jako zrealizowaną (od chwili jej rozpoczęcia) lub cofa oznaczenie; odwołuje i przenosi wizyty. | `SalonPanel.tsx`, `src/lib/salon-appointments.ts` |
-| WF-47 | Po odwołaniu lub przeniesieniu wizyty przez salon klientka dostaje e-mail. | `notify-appointment-change` |
 | WF-44 | Eksport wizyt jako kanał iCal oraz import zajętości z Google / Outlook / iCloud. | `calendar-feed`, `calendar-sync` |
 | WF-45 | Abonament salonu 99 zł/mies. z 14-dniowym okresem próbnym i portalem klienta Stripe. | `create-checkout`, `check-subscription`, `customer-portal` (w trybie symulacji: aktywacja na 30 dni i anulowanie) |
+| WF-46 | Salon oznacza wizytę jako zrealizowaną (od chwili jej rozpoczęcia) lub cofa oznaczenie; odwołuje i przenosi wizyty. | `SalonPanel.tsx`, `src/lib/salon-appointments.ts` |
+| WF-47 | Po odwołaniu lub przeniesieniu wizyty przez salon klientka dostaje e-mail. | `notify-appointment-change` |
 
 ### Opinie
 
@@ -91,4 +91,4 @@ Dokument opisuje wymagania, które realizuje obecna wersja systemu (stan na grud
 | WN-09 | Jakość | Logika domenowa wydzielona do czystych funkcji i pokryta testami jednostkowymi. | `src/lib`, `src/test` (22 pliki, 155 testów) |
 | WN-10 | Wydajność | Dopasowanie salonów trwa 8–11 s przy gotowym cache profili (pomiar na danych z seeda). | cache `salon_photo_lash_profiles`, jedno porównanie wizualne |
 | WN-11 | Przenośność | Cały system uruchamia się lokalnie (Docker + Node.js), bez platformy zewnętrznej poza API Gemini. | `supabase/config.toml`, [uruchomienie.md](uruchomienie.md) |
-| WN-12 | Niezawodność | Błąd wysyłki e-maila nie cofa rezerwacji ani zmiany w kalendarzu. | `src/lib/booking-confirmation.ts`, `salon-appointments.ts` |
+| WN-12 | Niezawodność | Błąd wysyłki e-maila nie cofa rezerwacji ani zmiany w kalendarzu. | `src/lib/booking-confirmation.ts`, `src/lib/salon-appointments.ts` |

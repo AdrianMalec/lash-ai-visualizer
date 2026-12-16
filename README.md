@@ -1,6 +1,6 @@
 # LASHIQUE – wizualizacja stylizacji rzęs z AI i rezerwacje w salonach
 
-Aplikacja webowa, w której klientka robi zdjęcie oka (lub wgrywa selfie), ogląda na nim wybraną stylizację rzęs wygenerowaną przez model AI, a następnie dostaje listę salonów, których **prawdziwe zdjęcia z portfolio** są najbardziej podobne do zatwierdzonej wizualizacji. Wizytę można od razu zarezerwować (opcjonalnie z zaliczką online). Salony mają własny panel: kalendarz, usługi, pracownicy, portfolio, karty klientek, zgody zdrowotne, synchronizacja z kalendarzem iCal i abonament.
+Aplikacja webowa, w której klientka robi zdjęcie oka (lub wgrywa selfie), ogląda na nim wybraną stylizację rzęs wygenerowaną przez model AI, a następnie dostaje listę salonów, których **prawdziwe zdjęcia z portfolio** są najbardziej podobne do zatwierdzonej wizualizacji. Wizytę można od razu zarezerwować (opcjonalnie z zadatkiem online). Salony mają własny panel: kalendarz, usługi, pracownicy, portfolio, karty klientek, zgody zdrowotne, synchronizacja z kalendarzem iCal i abonament.
 
 Projekt realizowany jako praca inżynierska. Aplikacja powstała na platformie Lovable, a w grudniu 2026 została przeniesiona na wersję lokalną, niezależną od Lovable – szczegóły w [docs/narzedzia-ai.md](docs/narzedzia-ai.md).
 
@@ -11,7 +11,7 @@ Projekt realizowany jako praca inżynierska. Aplikacja powstała na platformie L
 | Wizualizacja AI | Zdjęcie z kamery lub pliku → edycja samych rzęs przez model generujący obrazy (Google Gemini). Gotowe efekty (classic, volume, cat eye, doll, fox, wet), stylizacja według zdjęcia inspiracji lub parametry własne (skręt, długość, grubość, gęstość). |
 | Dopasowanie salonów | Funkcja `match-salons` porównuje wizualizację ze zdjęciami portfolio zaakceptowanych salonów (model multimodalny) i zwraca maks. 3 salony z wynikiem ≥ 70/100. |
 | Rezerwacje | Wolne terminy liczone w bazie (godziny otwarcia, czas usługi, kolizje, zajętość z zewnętrznego kalendarza), strefa Europe/Warsaw, blokada transakcyjna przeciw podwójnym rezerwacjom. Anulowanie i zmiana terminu przez klientkę. |
-| Płatności | Stripe Checkout: zaliczka za wizytę (% ustalany przez salon), pakiet 10 wizualizacji AI, abonament salonu z 14-dniowym okresem próbnym. Domyślnie działa symulacja bez konta Stripe (`PAYMENTS_MODE=mock`). |
+| Płatności | Stripe Checkout: zadatek za wizytę (% ustalany przez salon), pakiet 10 wizualizacji AI, abonament salonu z 14-dniowym okresem próbnym. Domyślnie działa symulacja bez konta Stripe (`PAYMENTS_MODE=mock`). |
 | Panel salonu | Kalendarz, usługi, portfolio, pracownicy, profil publiczny, godziny rezerwacji, płatności, karty klientek (mapa rzęs, zgody z podpisem), opinie po wizycie, import/eksport iCal. |
 | Administracja | Akceptacja/odrzucanie kont, weryfikacja NIP salonu w wykazie podatników VAT (API Ministerstwa Finansów), nadawanie roli administratora. |
 
