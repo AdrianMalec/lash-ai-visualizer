@@ -22,6 +22,8 @@ Do not re-render or regenerate the face. Do not make the person look younger, sl
 LASH REALISM:
 Individual fibers with natural taper, rooted exactly on the lash line, following the eyelid curvature, slight natural variation in length and direction, subtle micro-shadow on the lid. Lighting and focus of the lashes must match the photo. No painted, sticker, CGI or cartoon look, no mascara clumps, no perfect symmetry.
 
+FRAMING: output the whole input canvas edge to edge — same framing, no zoom, no crop, no added or removed borders. If the photo has soft blurred padding at its edges, keep that padding unchanged.
+
 Return the full original photo with only the lashes edited.`;
 
 const STYLE_PROMPTS: Record<string, string> = {
@@ -98,6 +100,10 @@ const GOOGLE_MODELS: Record<string, string> = {
   pro: Deno.env.get("GEMINI_IMAGE_MODEL_PRO") ?? "gemini-3-pro-image",
 };
 
+// Proporcje obsługiwane przez modele obrazowe Gemini. Klient dopełnia zdjęcie do jednej z nich,
+// a model dostaje tę samą proporcję w imageConfig, żeby nie przycinał ani nie zmieniał kadru.
+const ASPECT_RATIOS = new Set(["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"]);
+
 function dataUrlToInlineData(url: string): { mimeType: string; data: string } | null {
   const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s.exec(url);
   if (!match) return null;
@@ -110,6 +116,7 @@ async function generateWithGoogle(
   prompt: string,
   imageUrl: string,
   referenceImageUrl?: string,
+  aspectRatio?: string,
 ): Promise<{ image?: string; status?: number; error?: string }> {
   const model = GOOGLE_MODELS[engine] ?? GOOGLE_MODELS.classic;
   const parts: unknown[] = [{ text: prompt }];
@@ -127,7 +134,10 @@ async function generateWithGoogle(
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         contents: [{ role: "user", parts }],
-        generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
+        generationConfig: {
+          responseModalities: ["IMAGE", "TEXT"],
+          ...(aspectRatio && ASPECT_RATIOS.has(aspectRatio) ? { imageConfig: { aspectRatio } } : {}),
+        },
       }),
     },
   );
@@ -160,6 +170,21 @@ async function generateWithGoogle(
   return { status: 500, error: "AI nie zwróciło obrazu" };
 }
 
+// deno-lint-ignore no-explicit-any
+async function purgeExpiredVisualizations(adminDb: any) {
+  try {
+    const { data, error } = await adminDb.from("client_visualizations").select("id,image_path")
+      .lte("expires_at", new Date().toISOString()).limit(200);
+    if (error || !data?.length) return;
+    const paths = data.map((v: { image_path: string }) => v.image_path);
+    const removed = await adminDb.storage.from("client-visualizations").remove(paths);
+    if (removed.error) return console.error("purge storage:", removed.error.message);
+    await adminDb.from("client_visualizations").delete().in("id", data.map((v: { id: string }) => v.id));
+  } catch (e) {
+    console.error("purge visualizations:", e);
+  }
+}
+
 const jsonResponse = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
@@ -186,7 +211,7 @@ serve(async (req) => {
   };
 
   try {
-    const { imageUrl, style, engine, customDescription, referenceImageUrl, params } = await req.json();
+    const { imageUrl, style, engine, customDescription, referenceImageUrl, params, aspectRatio } = await req.json();
     if (!imageUrl || typeof imageUrl !== "string" || !imageUrl.startsWith("data:image/") || imageUrl.length > 12 * 1024 * 1024) {
       return jsonResponse({ error: "Prześlij poprawne zdjęcie (maks. 8 MB)" }, 400);
     }
@@ -226,12 +251,17 @@ serve(async (req) => {
       await refund();
       return jsonResponse({ error: "Brak skonfigurowanego klucza AI (GEMINI_API_KEY)" }, 500);
     }
-    const result = await generateWithGoogle(googleKey, engine, prompt, imageUrl, hasReference ? referenceImageUrl : undefined);
+    const result = await generateWithGoogle(googleKey, engine, prompt, imageUrl, hasReference ? referenceImageUrl : undefined,
+      typeof aspectRatio === "string" ? aspectRatio : undefined,
+    );
 
     if (!result.image) {
       await refund();
       return jsonResponse({ error: result.error ?? "AI nie zwróciło obrazu" }, result.status ?? 500);
     }
+
+    // Sprzątanie wizualizacji klientek starszych niż 7 dni (wiersze i pliki w Storage).
+    await purgeExpiredVisualizations(adminDb);
 
     return jsonResponse({ image: result.image, credits: remaining });
   } catch (e) {

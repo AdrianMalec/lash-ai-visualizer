@@ -6,6 +6,9 @@ import { toast } from "sonner";
 import { approveVisualization, clearSalonMatches } from "@/lib/salon-matching";
 import { styleNote } from "@/lib/booking";
 import { AI_PACK, openCheckout } from "@/lib/payments";
+import { normalizePhoto, padForAi, restoreFrame } from "@/lib/image-frame";
+import { saveVisualization, VISUALIZATION_TTL_DAYS } from "@/lib/visualizations";
+import { Link, useNavigate } from "react-router-dom";
 
 type UiStyle = { id: string; name: string; img: string; description: string };
 
@@ -59,9 +62,12 @@ export const Scanner = () => {
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const refInputRef = useRef<HTMLInputElement>(null);
   const [sourceImage, setSourceImage] = useState<string | null>(null);
+  const [sourceSize, setSourceSize] = useState<{ width: number; height: number } | null>(null);
   const [resultImage, setResultImage] = useState<string | null>(null);
   const [resultStyle, setResultStyle] = useState<UiStyle | null>(null);
   const [resultNote, setResultNote] = useState("");
+  const [saved, setSaved] = useState(false);
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [decision, setDecision] = useState<"pending" | "approved" | "rejected">("pending");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -87,8 +93,15 @@ export const Scanner = () => {
       toast.error("Maksymalny rozmiar zdjęcia to 8 MB");
       return;
     }
-    const dataUrl = await fileToDataUrl(file);
-    setSourceImage(dataUrl);
+    let photo: { image: string; width: number; height: number };
+    try {
+      photo = await normalizePhoto(await fileToDataUrl(file));
+    } catch {
+      toast.error("Nie udało się odczytać zdjęcia. Wybierz plik JPG, PNG lub WebP.");
+      return;
+    }
+    setSourceImage(photo.image);
+    setSourceSize({ width: photo.width, height: photo.height });
     setResultImage(null);
     setResultStyle(null);
     clearSalonMatches();
@@ -128,9 +141,13 @@ export const Scanner = () => {
     clearSalonMatches();
     setDecision("pending");
     try {
+      // Zdjęcie jest dopełniane do proporcji obsługiwanej przez model, a z wyniku wycinany jest
+      // dokładnie oryginalny kadr – dzięki temu nic nie jest przycinane ani rozciągane.
+      const padded = await padForAi(sourceImage);
       const { data, error } = await supabase.functions.invoke("lash-tryon", {
         body: {
-          imageUrl: sourceImage,
+          imageUrl: padded.image,
+          aspectRatio: padded.frame.aspectRatio,
           style: mode === "preset" ? chosen.id : undefined,
           engine,
           customDescription:
@@ -157,10 +174,22 @@ export const Scanner = () => {
       if (data?.error) throw new Error(data.error);
       if (!data?.image) throw new Error("Brak obrazu w odpowiedzi");
       if (typeof data.credits === "number") setCredits(data.credits);
-      setResultImage(data.image);
+      const image = sourceSize ? await restoreFrame(data.image, padded.frame, sourceSize.width, sourceSize.height) : data.image;
+      const note = styleNote(mode === "custom" ? { mode, curl, lengthMm, thickness, density } : { mode, name: chosen.name });
+      setResultImage(image);
       setResultStyle(chosen);
-      setResultNote(styleNote(mode === "custom" ? { mode, curl, lengthMm, thickness, density } : { mode, name: chosen.name }));
+      setResultNote(note);
       toast.success(`Stylizacja ${chosen.name} gotowa`);
+      setSaved(false);
+      saveVisualization({ image, style: chosen.id, styleName: chosen.name, note })
+        .then(() => setSaved(true))
+        .then(() => toast(`Zapisano na Twoim profilu na ${VISUALIZATION_TTL_DAYS} dni`, {
+          action: { label: "Moje wizualizacje", onClick: () => navigate("/visualizations") },
+        }))
+        .catch((e) => {
+          console.error("Zapis wizualizacji:", e);
+          toast.error("Nie udało się zapisać wizualizacji na profilu");
+        });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Coś poszło nie tak";
       toast.error(msg);
@@ -189,6 +218,7 @@ export const Scanner = () => {
 
   const reset = () => {
     setSourceImage(null);
+    setSourceSize(null);
     setResultImage(null);
     setResultStyle(null);
     clearSalonMatches();
@@ -197,6 +227,9 @@ export const Scanner = () => {
 
   const suggestions = styles.filter((s) => s.id !== active.id);
   const displayed = resultImage ?? sourceImage;
+  // Ramka podglądu przyjmuje proporcje zdjęcia (w rozsądnych granicach), a obraz jest
+  // wyświetlany w całości (object-contain) – bez obcinania brzegów.
+  const frameRatio = sourceSize ? Math.min(16 / 9, Math.max(9 / 16, sourceSize.width / sourceSize.height)) : 3 / 4;
 
   return (
     <section id="scanner" className="relative py-32 overflow-hidden">
@@ -215,7 +248,10 @@ export const Scanner = () => {
         <div className="grid lg:grid-cols-[1.1fr,1fr] gap-12 items-center">
           {/* Preview frame */}
           <div className="relative">
-            <div className="relative aspect-[3/4] max-w-md mx-auto bg-card border border-border overflow-hidden shadow-deep">
+            <div
+              className="relative max-w-md max-h-[80vh] mx-auto bg-card border border-border overflow-hidden shadow-deep"
+              style={{ aspectRatio: frameRatio }}
+            >
               {!displayed && (
                 <button
                   onClick={() => inputRef.current?.click()}
@@ -238,7 +274,7 @@ export const Scanner = () => {
                   <img
                     src={displayed}
                     alt="Twoje zdjęcie z nałożoną stylizacją rzęs"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                   />
                   {loading && (
                     <>
@@ -274,18 +310,22 @@ export const Scanner = () => {
                 </div>
               )}
 
-              {resultImage && (
-                <div className="absolute bottom-6 inset-x-6 p-4 bg-background/85 backdrop-blur-xl border border-border">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] tracking-[0.3em] text-muted-foreground uppercase">
-                      Stylizacja
-                    </span>
-                    <span className="text-[10px] text-primary">AI generated</span>
-                  </div>
-                  <div className="font-display text-2xl">{resultStyle?.name}</div>
-                </div>
-              )}
             </div>
+
+            {resultImage && (
+              <div className="mt-4 max-w-md mx-auto p-4 bg-card border border-border">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[10px] tracking-[0.3em] text-muted-foreground uppercase">
+                    Stylizacja
+                  </span>
+                  <span className="text-[10px] text-primary">AI generated</span>
+                </div>
+                <div className="font-display text-2xl">{resultStyle?.name}</div>
+                {saved && <Link to="/visualizations" className="mt-2 inline-block text-[10px] tracking-[0.2em] uppercase text-muted-foreground hover:text-primary transition-luxe">
+                  Zapisane na profilu przez {VISUALIZATION_TTL_DAYS} dni →
+                </Link>}
+              </div>
+            )}
 
             {sourceImage && (
               <button
@@ -481,7 +521,7 @@ export const Scanner = () => {
                   <img
                     src={referenceImage}
                     alt="Inspiracja rzęs"
-                    className="w-full h-32 object-cover"
+                    className="w-full h-32 object-contain bg-background"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent" />
                   <span className="absolute bottom-2 left-3 text-[10px] tracking-[0.25em] uppercase text-primary">

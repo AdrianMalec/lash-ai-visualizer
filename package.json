@@ -15,7 +15,8 @@
     "db:stop": "supabase stop",
     "db:migrate": "drizzle-kit migrate",
     "functions:serve": "supabase functions serve --env-file supabase/functions/.env",
-    "db:make-admin": "node scripts/make-admin.mjs"
+    "db:make-admin": "node scripts/make-admin.mjs",
+    "db:seed": "node scripts/seed-salons.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

@@ -30,6 +30,7 @@ Stan na grudzień 2026: **14 plików, 86 testów**, wszystkie przechodzą.
 | `calendar.test.ts`, `calendar-extra.test.ts` | `calendar-sync/ical.ts` | Parsowanie ICS: strefy czasowe, wydarzenia całodniowe, brak DTEND, zawijanie linii, EXDATE, UNTIL, COUNT, BYDAY, INTERVAL, odrzucanie odwołanych/wolnych/błędnych wydarzeń, horyzont czasowy; lista dozwolonych adresów kalendarzy (ochrona przed SSRF). |
 | `nip.test.ts` | `verify-nip/nip.ts` | Suma kontrolna NIP, format, przypadek reszty 10. |
 | `gemini-match.test.ts` | `match-salons/gemini.ts` | Budowa zapytania do Gemini API (wymuszony JSON ze schematem), zamiana data URL na `inlineData`, kodowanie base64 dużych zdjęć, odczyt tekstu odpowiedzi z pominięciem części z rozumowaniem. |
+| `image-frame.test.ts` | `src/lib/image-frame.ts`, `src/lib/visualizations.ts` | Dopełnianie zdjęcia do proporcji obsługiwanej przez model bez przycinania, wycinanie oryginalnego kadru z wyniku, licznik wygaśnięcia wizualizacji (7 dni). |
 | `visualization-events.test.ts` | `src/lib/salon-matching.ts` | Przekazanie zatwierdzonej wizualizacji zdarzeniem i brak zapisu selfie w `localStorage` / `sessionStorage`. |
 | `ui.test.tsx` | `NotFound`, `cn()` | Render strony 404 z Testing Library, łączenie klas Tailwind. |
 
