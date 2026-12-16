@@ -85,6 +85,13 @@
       "when": 1797625000000,
       "tag": "0011_booking_confirmation_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797660000000,
+      "tag": "0012_salon_photo_lash_profiles",
+      "breakpoints": true
     }
   ]
 }

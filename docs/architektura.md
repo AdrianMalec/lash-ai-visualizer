@@ -86,13 +86,14 @@ sequenceDiagram
       T-->>UI: obraz (nie zapisywany w bazie)
     end
   end
-  K->>UI: zatwierdzenie wizualizacji
-  UI->>M: POST wizualizacja (JWT)
-  M->>DB: salony zaakceptowanych kont + zdjęcia portfolio
+  UI->>M: POST wizualizacja (JWT) – automatycznie po wygenerowaniu
+  M->>DB: salony zaakceptowanych kont + zdjęcia portfolio + cache profili rzęs
   M->>S: podpisane URL-e (tylko ścieżki właściciela), pobranie zdjęć
-  M->>AI: porównanie wizualizacji ze zdjęciami
+  M->>AI: profil rzęs wizualizacji (i brakujących zdjęć portfolio → cache)
+  M->>M: profileSimilarity() + shortlist(): do 12 kandydatów, min. 1 na salon
+  M->>AI: jedno porównanie wizualne wizualizacji z kandydatami
   AI-->>M: ocena 0-100 + widoczność rzęs
-  M->>M: rankMatches(): próg 70, max 3 salony
+  M->>M: combinedScore() 60% obraz + 40% cechy (+3 za zgodne oznaczenie stylu); rankMatches(): próg 70, max 3 salony
   M-->>UI: salony + zdjęcia-dowody
 ```
 

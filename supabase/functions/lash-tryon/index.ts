@@ -151,6 +151,10 @@ async function generateWithGoogle(
     }
     return { status: 429, error: "Limit zapytań do Google AI został wyczerpany. Spróbuj ponownie za chwilę lub zmień silnik." };
   }
+  if (response.status === 402) {
+    console.error("Google AI: prepaid credits depleted");
+    return { status: 503, error: "Skończyły się środki na koncie Gemini (Google AI Studio). Doładuj je, aby generować wizualizacje." };
+  }
   if (!response.ok) {
     const errText = await response.text();
     console.error("Google AI error:", response.status, errText.slice(0, 500));

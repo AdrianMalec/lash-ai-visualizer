@@ -39,7 +39,9 @@ const SERVICES = [
 // Nazwy usług z pierwszej wersji seeda – usuwane, żeby nie dublowały nowej oferty.
 const LEGACY_SERVICE_NAMES = ["Mega volume", "Uzupełnienie (do 3 tygodni)"];
 
-// Zdjęcia portfolio i okładki są w scripts/seed-assets (warianty zdjęć z src/assets).
+// Zdjęcia portfolio są w scripts/seed-assets: wygenerowane (Gemini) zdjęcia poglądowe stylizacji,
+// po kilka na styl, żeby dopasowanie salonów miało wyraźnie różne prace do porównania.
+// Okładki to warianty zdjęć z src/assets.
 // Nazwa pliku zaczyna się od stylu: classic, volume, cateye, doll, fox, wet.
 export const SALONS = [
   {
@@ -48,7 +50,7 @@ export const SALONS = [
     description: "Studio stylizacji rzęs w centrum Warszawy. Specjalizujemy się w objętości i efektach glamour.",
     priceFactor: 1.2, deposit_percent: 0, cover: "cover-1.jpg",
     services: [0, 1, 2, 3, 6, 7, 9],
-    photos: [["volume-1.jpg", "Mega volume 6D"], ["volume-3.jpg", "Objętość 5D"], ["cateye-1.jpg", "Cat eye z objętością"], ["wet-1.jpg", "Wet look"], ["volume-4.jpg", "Glamour volume"]],
+    photos: [["volume-1.jpg", "Mega volume 6D"], ["volume-2.jpg", "Objętość 5D"], ["volume-3.jpg", "Glamour volume"], ["wet-1.jpg", "Wet look"], ["cateye-1.jpg", "Cat eye z objętością"]],
     team: [["Anna Kowalska", "Właścicielka, master stylistka"], ["Julia Nowak", "Stylistka rzęs"], ["Zofia Mazur", "Młodsza stylistka"]],
   },
   {
@@ -57,7 +59,7 @@ export const SALONS = [
     description: "Kameralna pracownia przy Rynku. Stawiamy na naturalne stylizacje 1:1 i efekt doll.",
     priceFactor: 1, deposit_percent: 0, cover: "cover-2.jpg",
     services: [0, 1, 5, 6, 7, 8],
-    photos: [["classic-1.jpg", "Klasyczne 1:1"], ["classic-3.jpg", "Naturalne 1:1, skręt C"], ["doll-1.jpg", "Doll look"], ["doll-3.jpg", "Doll 2D"]],
+    photos: [["classic-1.jpg", "Klasyczne 1:1"], ["classic-2.jpg", "Naturalne 1:1, skręt C"], ["classic-3.jpg", "Klasyczne 1:1"], ["doll-1.jpg", "Doll look"]],
     team: [["Magdalena Wiśniewska", "Stylistka rzęs"], ["Ewa Kamińska", "Stylistka brwi i rzęs"]],
   },
   {
@@ -66,7 +68,7 @@ export const SALONS = [
     description: "Atelier rzęs na Głównym Mieście. Fox eye, cat eye i stylizacje editorial. Rezerwacja z zadatkiem 20%.",
     priceFactor: 1.1, deposit_percent: 20, cover: "cover-3.jpg",
     services: [0, 1, 4, 6, 7],
-    photos: [["fox-1.jpg", "Fox eye"], ["fox-3.jpg", "Fox eye, skręt L"], ["cateye-2.jpg", "Cat eye"], ["cateye-3.jpg", "Cat eye wispy"], ["classic-2.jpg", "Naturalne 1:1"]],
+    photos: [["fox-1.jpg", "Fox eye"], ["fox-2.jpg", "Fox eye, skręt L"], ["cateye-2.jpg", "Cat eye"], ["cateye-3.jpg", "Cat eye wispy"], ["classic-2.jpg", "Naturalne 1:1"]],
     team: [["Karolina Zielińska", "Master stylistka"], ["Ola Lewandowska", "Stylistka rzęs"]],
   },
   {
@@ -75,7 +77,7 @@ export const SALONS = [
     description: "Szybkie i trwałe stylizacje objętościowe oraz modny wet look.",
     priceFactor: 0.9, deposit_percent: 0, cover: "cover-4.jpg",
     services: [1, 2, 3, 5, 6, 9],
-    photos: [["volume-2.jpg", "Objętość 4D"], ["wet-2.jpg", "Wet look"], ["wet-3.jpg", "Kim K spikes"], ["doll-2.jpg", "Doll volume"]],
+    photos: [["volume-4.jpg", "Objętość 4D"], ["volume-2.jpg", "Mega volume"], ["wet-2.jpg", "Wet look"], ["wet-3.jpg", "Kim K spikes"]],
     team: [["Natalia Wójcik", "Stylistka rzęs"]],
   },
   {
@@ -84,7 +86,7 @@ export const SALONS = [
     description: "Rzęsy i brwi w jednym miejscu. Naturalne 1:1, lifting i henna.",
     priceFactor: 0.85, deposit_percent: 0, cover: "cover-5.jpg",
     services: [0, 1, 5, 6, 7, 8],
-    photos: [["classic-2.jpg", "Klasyczne 1:1"], ["classic-4.jpg", "Naturalny efekt"], ["doll-4.jpg", "Doll 1:1"], ["volume-2.jpg", "Lekka objętość 2D"]],
+    photos: [["classic-3.jpg", "Klasyczne 1:1"], ["classic-1.jpg", "Naturalny efekt"], ["doll-2.jpg", "Doll 1:1"], ["cateye-4.jpg", "Delikatny cat eye"]],
     team: [["Weronika Kaczmarek", "Stylistka rzęs i brwi"], ["Paulina Dąbrowska", "Stylistka rzęs"]],
   },
   {
@@ -93,7 +95,7 @@ export const SALONS = [
     description: "Wydłużone, uniesione spojrzenie: fox eye, cat eye i stylizacje editorial.",
     priceFactor: 0.95, deposit_percent: 0, cover: "cover-6.jpg",
     services: [0, 2, 4, 6, 9],
-    photos: [["fox-2.jpg", "Fox eye"], ["fox-4.jpg", "Fox eye volume"], ["cateye-4.jpg", "Cat eye"], ["cateye-1.jpg", "Cat eye z objętością"]],
+    photos: [["fox-3.jpg", "Fox eye"], ["fox-4.jpg", "Fox eye editorial"], ["cateye-4.jpg", "Cat eye"], ["cateye-1.jpg", "Cat eye z objętością"]],
     team: [["Aleksandra Pawlak", "Master stylistka"]],
   },
   {
@@ -102,7 +104,7 @@ export const SALONS = [
     description: "Trendy z Instagrama: wet look, Kim K i anime lashes.",
     priceFactor: 0.9, deposit_percent: 0, cover: "cover-2.jpg",
     services: [1, 2, 3, 5, 6],
-    photos: [["wet-4.jpg", "Wet look"], ["wet-1.jpg", "Kim K"], ["volume-4.jpg", "Mega volume"], ["cateye-2.jpg", "Wispy cat eye"]],
+    photos: [["wet-4.jpg", "Wet look"], ["wet-1.jpg", "Kim K"], ["wet-3.jpg", "Anime lashes"], ["volume-3.jpg", "Mega volume"]],
     team: [["Klaudia Grabowska", "Stylistka rzęs"], ["Nikola Jabłońska", "Stylistka rzęs"]],
   },
   {
@@ -111,7 +113,7 @@ export const SALONS = [
     description: "Słodkie, otwarte spojrzenie – doll look i naturalne objętości.",
     priceFactor: 0.8, deposit_percent: 0, cover: "cover-3.jpg",
     services: [0, 1, 5, 6, 7],
-    photos: [["doll-1.jpg", "Doll look"], ["doll-2.jpg", "Doll volume"], ["classic-4.jpg", "Klasyczne 1:1"], ["volume-3.jpg", "Objętość 3D"]],
+    photos: [["doll-3.jpg", "Doll look"], ["doll-4.jpg", "Doll volume"], ["doll-1.jpg", "Doll 2D"], ["classic-2.jpg", "Klasyczne 1:1"]],
     team: [["Martyna Król", "Stylistka rzęs"]],
   },
 ];
