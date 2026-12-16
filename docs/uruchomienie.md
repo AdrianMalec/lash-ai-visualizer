@@ -138,6 +138,14 @@ Na stronie Stripe Checkout wpisz dowolny e-mail, imię i nazwisko oraz:
 
 Data ważności: dowolna przyszła (np. `12/34`), CVC: dowolne 3 cyfry (np. `123`), kod pocztowy: dowolny. Pełna lista: https://docs.stripe.com/testing.
 
+### Gdy pojawia się „Nie udało się otworzyć płatności”
+
+Aplikacja pokazuje teraz przy tym komunikacie nazwę funkcji i status HTTP. Najczęstsze przyczyny:
+
+- „Brak połączenia z funkcją …” – nie działa `npm run functions:serve` (albo nie ma pliku `supabase/functions/.env`, bez którego polecenie się nie uruchamia).
+- „HTTP 404” – serwer funkcji działa ze starą wersją kodu; zatrzymaj go (Ctrl+C) i uruchom ponownie.
+- „HTTP 500/503, Function failed to start” – funkcja nie wystartowała; przyczyna jest w terminalu z `functions:serve`.
+
 Po płatności Stripe wraca na `http://localhost:8080/payment?session_id=…` (zadatek, pakiet AI) albo `/salon?subscription=success` (abonament), gdzie aplikacja sprawdza płatność. Wpłaty widać w panelu Stripe w **Payments** i **Customers** (w trybie testowym). Klucz `sk_test_…` nigdy nie pobiera prawdziwych pieniędzy.
 
 ## 6. Frontend
