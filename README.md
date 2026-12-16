@@ -2,13 +2,13 @@
 
 Aplikacja webowa, w której klientka robi zdjęcie oka (lub wgrywa selfie), ogląda na nim wybraną stylizację rzęs wygenerowaną przez model AI, a następnie dostaje listę salonów, których **prawdziwe zdjęcia z portfolio** są najbardziej podobne do zatwierdzonej wizualizacji. Wizytę można od razu zarezerwować (opcjonalnie z zaliczką online). Salony mają własny panel: kalendarz, usługi, pracownicy, portfolio, karty klientek, zgody zdrowotne, synchronizacja z kalendarzem iCal i abonament.
 
-Projekt realizowany jako praca inżynierska.
+Projekt realizowany jako praca inżynierska. Aplikacja powstała na platformie Lovable, a w grudniu 2026 została przeniesiona na wersję lokalną, niezależną od Lovable – szczegóły w [docs/narzedzia-ai.md](docs/narzedzia-ai.md).
 
 ## Najważniejsze funkcje
 
 | Obszar | Co robi |
 |---|---|
-| Wizualizacja AI | Zdjęcie z kamery lub pliku → edycja samych rzęs przez model generujący obrazy (Google Gemini, zapasowo Lovable AI Gateway). Gotowe efekty (classic, volume, cat eye, doll, fox, wet), stylizacja według zdjęcia inspiracji lub parametry własne (skręt, długość, grubość, gęstość). |
+| Wizualizacja AI | Zdjęcie z kamery lub pliku → edycja samych rzęs przez model generujący obrazy (Google Gemini). Gotowe efekty (classic, volume, cat eye, doll, fox, wet), stylizacja według zdjęcia inspiracji lub parametry własne (skręt, długość, grubość, gęstość). |
 | Dopasowanie salonów | Funkcja `match-salons` porównuje wizualizację ze zdjęciami portfolio zaakceptowanych salonów (model multimodalny) i zwraca maks. 3 salony z wynikiem ≥ 70/100. |
 | Rezerwacje | Wolne terminy liczone w bazie (godziny otwarcia, czas usługi, kolizje, zajętość z zewnętrznego kalendarza), strefa Europe/Warsaw, blokada transakcyjna przeciw podwójnym rezerwacjom. Anulowanie i zmiana terminu przez klientkę. |
 | Płatności | Stripe Checkout: zaliczka za wizytę (% ustalany przez salon), pakiet 10 wizualizacji AI, abonament salonu z 14-dniowym okresem próbnym. |
@@ -19,20 +19,29 @@ Projekt realizowany jako praca inżynierska.
 
 - **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix), React Router, TanStack Query
 - **Backend (BaaS):** Supabase – PostgreSQL z Row Level Security, Auth, Storage, Edge Functions (Deno)
-- **AI:** Google Gemini (generowanie obrazu), Lovable AI Gateway (zapasowo oraz porównywanie zdjęć)
+- **AI:** Google Gemini API wywoływane bezpośrednio z funkcji serwerowych (generowanie obrazu i porównywanie zdjęć), z własnym kluczem `GEMINI_API_KEY`
 - **Płatności:** Stripe
 - **Testy:** Vitest + Testing Library (jsdom)
 - **Migracje:** pliki SQL w `drizzle/migrations`
 
 ## Uruchomienie lokalne
 
-Wymagania: Node.js 20+ i npm (lub Bun), konto/projekt Supabase.
+Projekt działa w całości na własnym komputerze: frontend (Vite), lokalny Supabase (Postgres, Auth, Storage, Edge Functions w Dockerze) i bezpośrednie wywołania Google Gemini API.
+
+Wymagania: Node.js 20+ i npm, Docker Desktop (lub inny silnik Dockera), klucz [Google AI Studio](https://aistudio.google.com/apikey) do funkcji AI.
 
 ```bash
 git clone https://github.com/adrianmalec/lash-ai-visualizer.git
 cd lash-ai-visualizer
 npm install
-cp .env.example .env      # uzupełnij adres i klucz publiczny Supabase
+
+npm run db:start          # lokalny Supabase (pierwsze uruchomienie pobiera obrazy Dockera)
+npm run db:migrate        # migracje z drizzle/migrations do lokalnej bazy
+
+cp .env.example .env      # adres i klucz publiczny lokalnego Supabase są już wpisane
+cp supabase/functions/.env.example supabase/functions/.env   # wpisz GEMINI_API_KEY
+npm run functions:serve   # funkcje serwerowe (w osobnym terminalu)
+
 npm run dev               # http://localhost:8080
 ```
 
@@ -42,11 +51,10 @@ Pozostałe polecenia:
 npm test          # testy jednostkowe (Vitest)
 npm run lint      # ESLint
 npm run build     # build produkcyjny do dist/
+npm run db:stop   # zatrzymanie lokalnego Supabase
 ```
 
-Konfiguracja bazy danych, funkcji serwerowych i sekretów (Stripe, klucz AI) jest opisana w [docs/uruchomienie.md](docs/uruchomienie.md).
-
-> `package-lock.json` nie jest w pełni zsynchronizowany z `package.json` (projekt był rozwijany z `bun.lockb`), dlatego `npm ci` się nie powiedzie – używaj `npm install` albo `bun install`.
+Szczegóły (pierwszy administrator, e-maile w Mailpit, logowanie Google, Stripe, wdrożenie do chmury) są w [docs/uruchomienie.md](docs/uruchomienie.md).
 
 ## Struktura repozytorium
 

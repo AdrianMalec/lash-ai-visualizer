@@ -1,4 +1,29 @@
+# Konfiguracja Supabase CLI. Używana przez lokalne środowisko (`npx supabase start`)
+# oraz przy łączeniu z projektem w chmurze (`npx supabase link`).
 project_id = "heecfobudpwwvlqczymk"
+
+[auth]
+# Adres frontendu uruchomionego przez `npm run dev`.
+site_url = "http://localhost:8080"
+additional_redirect_urls = ["http://localhost:8080/auth", "http://127.0.0.1:8080/auth"]
+
+[auth.email]
+# Lokalnie e-maile nie wychodzą na zewnątrz – podgląd w Mailpit (http://127.0.0.1:54324).
+enable_confirmations = true
+
+# Logowanie przez Google działa lokalnie po uzupełnieniu kluczy OAuth
+# w pliku supabase/.env (patrz docs/uruchomienie.md).
+[auth.external.google]
+enabled = false
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+skip_nonce_check = true
+
+[storage.buckets.salon-media]
+# Zdjęcia portfolio i pracowników; polityki dostępu tworzy migracja 0002.
+public = true
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/png", "image/jpeg", "image/webp"]
 
 [functions.lash-tryon]
 verify_jwt = false

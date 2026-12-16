@@ -90,18 +90,12 @@ function buildParamsPrompt(p: Params): string {
   );
 }
 
-// Google AI Studio models (free tier) mapped from the app engines.
+// Modele Google Gemini (Google AI Studio) przypisane do silników aplikacji.
+// Można je nadpisać sekretami GEMINI_IMAGE_MODEL / GEMINI_IMAGE_MODEL_PRO.
 const GOOGLE_MODELS: Record<string, string> = {
-  fast: "gemini-2.5-flash-image",
-  classic: "gemini-2.5-flash-image",
-  pro: "gemini-3-pro-image",
-};
-
-// Lovable AI Gateway models (fallback when no own Google key is configured).
-const LOVABLE_MODELS: Record<string, string> = {
-  fast: "google/gemini-3-pro-image",
-  pro: "google/gemini-3-pro-image",
-  classic: "google/gemini-3-pro-image",
+  fast: Deno.env.get("GEMINI_IMAGE_MODEL") ?? "gemini-3.1-flash-image",
+  classic: Deno.env.get("GEMINI_IMAGE_MODEL") ?? "gemini-3.1-flash-image",
+  pro: Deno.env.get("GEMINI_IMAGE_MODEL_PRO") ?? "gemini-3-pro-image",
 };
 
 function dataUrlToInlineData(url: string): { mimeType: string; data: string } | null {
@@ -139,7 +133,7 @@ async function generateWithGoogle(
   );
 
   if (response.status === 429) {
-    return { status: 429, error: "Darmowy limit Google AI na dziś został wyczerpany. Spróbuj ponownie jutro lub zmień silnik." };
+    return { status: 429, error: "Limit zapytań do Google AI został wyczerpany. Spróbuj ponownie za chwilę lub zmień silnik." };
   }
   if (!response.ok) {
     const errText = await response.text();
@@ -158,56 +152,6 @@ async function generateWithGoogle(
   }
   console.error("Google AI returned no image:", JSON.stringify(data).slice(0, 500));
   return { status: 500, error: "AI nie zwróciło obrazu" };
-}
-
-async function generateWithLovable(
-  apiKey: string,
-  engine: string,
-  prompt: string,
-  imageUrl: string,
-  referenceImageUrl?: string,
-): Promise<{ image?: string; status?: number; error?: string }> {
-  const model = LOVABLE_MODELS[engine] ?? LOVABLE_MODELS.classic;
-  const content: unknown[] = [
-    { type: "text", text: prompt },
-    { type: "image_url", image_url: { url: imageUrl } },
-  ];
-  if (referenceImageUrl) {
-    content.push({ type: "image_url", image_url: { url: referenceImageUrl } });
-  }
-
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      messages: [{ role: "user", content }],
-      modalities: ["image", "text"],
-    }),
-  });
-
-  if (response.status === 429) {
-    return { status: 429, error: "Zbyt wiele żądań. Spróbuj ponownie za chwilę." };
-  }
-  if (response.status === 402) {
-    return { status: 402, error: "Wymagane uzupełnienie kredytów Lovable AI." };
-  }
-  if (!response.ok) {
-    const errText = await response.text();
-    console.error("AI gateway error:", response.status, errText);
-    return { status: 500, error: "AI gateway error" };
-  }
-
-  const data = await response.json();
-  const generated = data?.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-  if (!generated) {
-    console.error("No image returned:", JSON.stringify(data).slice(0, 500));
-    return { status: 500, error: "AI nie zwróciło obrazu" };
-  }
-  return { image: generated };
 }
 
 const jsonResponse = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -271,24 +215,12 @@ serve(async (req) => {
 
     const prompt = [basePrompt, paramsPrompt, referencePrompt, REALISM].filter(Boolean).join("\n\n");
 
-    // Prefer the owner's free Google AI Studio key; fall back to Lovable AI Gateway.
     const googleKey = Deno.env.get("GEMINI_API_KEY");
-    const lovableKey = Deno.env.get("LOVABLE_API_KEY");
-
-    let result: { image?: string; status?: number; error?: string };
-    if (googleKey) {
-      result = await generateWithGoogle(googleKey, engine, prompt, imageUrl, hasReference ? referenceImageUrl : undefined);
-      // Free Google quota exhausted or temporary failure — try the Lovable gateway as backup.
-      if (!result.image && lovableKey) {
-        console.error("Google path failed, falling back to Lovable gateway:", result.status, result.error);
-        result = await generateWithLovable(lovableKey, engine, prompt, imageUrl, hasReference ? referenceImageUrl : undefined);
-      }
-    } else if (lovableKey) {
-      result = await generateWithLovable(lovableKey, engine, prompt, imageUrl, hasReference ? referenceImageUrl : undefined);
-    } else {
+    if (!googleKey) {
       await refund();
-      return jsonResponse({ error: "Brak skonfigurowanego klucza AI" }, 500);
+      return jsonResponse({ error: "Brak skonfigurowanego klucza AI (GEMINI_API_KEY)" }, 500);
     }
+    const result = await generateWithGoogle(googleKey, engine, prompt, imageUrl, hasReference ? referenceImageUrl : undefined);
 
     if (!result.image) {
       await refund();
