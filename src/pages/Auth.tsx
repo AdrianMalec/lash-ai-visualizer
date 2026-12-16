@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { validNip } from "../../supabase/functions/verify-nip/nip";
 
 const field = "w-full bg-background border border-border px-4 py-3 text-sm focus:border-primary outline-none";
 
@@ -29,13 +30,32 @@ const Auth = () => {
   }, [navigate, next]);
 
   const checkNip = async () => {
-    const { data, error } = await supabase.functions.invoke("verify-nip", { body: { nip: salon.nip } });
-    if (error || !data?.exists) {
+    const nip = salon.nip.replace(/\D/g, "");
+    if (!validNip(nip)) {
+      setNipInfo({ ok: false, text: "Nieprawidłowy numer NIP (błędna suma kontrolna)" });
+      return false;
+    }
+    const { data, error } = await supabase.functions.invoke("verify-nip", { body: { nip } });
+    if (error && !data) {
+      // Funkcja nieosiągalna (lokalnie zwykle: nie działa `npm run functions:serve`).
+      // W trybie deweloperskim wystarcza suma kontrolna – konto salonu i tak akceptuje administrator.
+      if (import.meta.env.DEV) {
+        setNipInfo({ ok: true, text: "NIP poprawny (sprawdzono tylko sumę kontrolną – funkcja verify-nip nie odpowiada)" });
+        return true;
+      }
+      setNipInfo({ ok: false, text: "Nie udało się sprawdzić NIP, spróbuj ponownie" });
+      return false;
+    }
+    if (!data?.exists) {
       setNipInfo({ ok: false, text: data?.error ?? "Nie udało się sprawdzić NIP" });
       return false;
     }
+    if (data.source === "checksum") {
+      setNipInfo({ ok: true, text: "NIP poprawny (wykaz podatników VAT niedostępny – sprawdzono sumę kontrolną)" });
+      return true;
+    }
     setNipInfo({ ok: true, text: `Firma znaleziona: ${data.name}` });
-    if (!salon.company_name) setSalon((s) => ({ ...s, company_name: data.name }));
+    if (!salon.company_name && data.name) setSalon((s) => ({ ...s, company_name: data.name }));
     return true;
   };
 
