@@ -11,7 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 export const SALON_PASSWORD = "SalonTest123!";
 export const CLIENT_PASSWORD = "KlientkaTest123!";
 
-const assets = new URL("../src/assets/", import.meta.url);
+const assets = new URL("./seed-assets/", import.meta.url);
 
 const STYLES = [
   { slug: "classic", name: "Classic 1:1", description: "Naturalne podkreślenie – jedno włókno na jedną rzęsę.", sort_order: 1 },
@@ -22,66 +22,97 @@ const STYLES = [
   { slug: "wet", name: "Wet Look", description: "Rozdzielone, błyszczące „kolce” rzęs.", sort_order: 6 },
 ];
 
+// Oferta: każdy salon dostaje część tej listy (indeksy w `services`), z cenami przeliczonymi przez priceFactor.
 const SERVICES = [
-  { name: "Przedłużanie klasyczne 1:1", description: "Pierwsza aplikacja, naturalny efekt.", price: 150, duration_min: 120 },
-  { name: "Objętość 2D–3D", description: "Lekkie kępki, wyraźnie gęstsze rzęsy.", price: 190, duration_min: 150 },
-  { name: "Mega volume", description: "Kępki 5D–8D, efekt glamour.", price: 230, duration_min: 180 },
-  { name: "Uzupełnienie (do 3 tygodni)", description: "Uzupełnienie stylizacji wykonanej w salonie.", price: 120, duration_min: 90 },
-  { name: "Lifting i laminacja rzęs", description: "Podkręcenie naturalnych rzęs z farbką.", price: 140, duration_min: 60 },
+  { name: "Przedłużanie klasyczne 1:1", description: "Pierwsza aplikacja, naturalny efekt. Jedno włókno na jedną rzęsę.", price: 150, duration_min: 120 },
+  { name: "Objętość 2D–3D", description: "Lekkie kępki, wyraźnie gęstsze rzęsy, nadal naturalnie.", price: 190, duration_min: 150 },
+  { name: "Mega volume 5D–8D", description: "Gęste, puszyste kępki – efekt glamour.", price: 230, duration_min: 180 },
+  { name: "Wet look / Kim K", description: "Rozdzielone „kolce” i błyszczący efekt mokrych rzęs.", price: 210, duration_min: 150 },
+  { name: "Fox eye / cat eye", description: "Wydłużona linia oka, najdłuższe rzęsy w zewnętrznym kąciku.", price: 220, duration_min: 160 },
+  { name: "Uzupełnienie do 2 tygodni", description: "Uzupełnienie stylizacji wykonanej w salonie.", price: 110, duration_min: 75 },
+  { name: "Uzupełnienie do 3 tygodni", description: "Uzupełnienie stylizacji wykonanej w salonie.", price: 130, duration_min: 90 },
+  { name: "Lifting i laminacja rzęs", description: "Podkręcenie naturalnych rzęs z farbką i odżywką.", price: 140, duration_min: 60 },
+  { name: "Henna i regulacja brwi", description: "Henna pudrowa i regulacja pęsetą.", price: 70, duration_min: 45 },
+  { name: "Zdjęcie stylizacji", description: "Bezpieczne zdjęcie rzęs z pielęgnacją.", price: 50, duration_min: 30 },
 ];
 
+// Nazwy usług z pierwszej wersji seeda – usuwane, żeby nie dublowały nowej oferty.
+const LEGACY_SERVICE_NAMES = ["Mega volume", "Uzupełnienie (do 3 tygodni)"];
+
+// Zdjęcia portfolio i okładki są w scripts/seed-assets (warianty zdjęć z src/assets).
+// Nazwa pliku zaczyna się od stylu: classic, volume, cateye, doll, fox, wet.
 export const SALONS = [
   {
-    email: "glamour.warszawa@example.com",
-    name: "Glamour Lash Studio",
-    city: "Warszawa",
-    address: "ul. Mokotowska 12, 00-561 Warszawa",
-    stylist: "Anna Kowalska",
+    email: "glamour.warszawa@example.com", name: "Glamour Lash Studio", city: "Warszawa",
+    address: "ul. Mokotowska 12, 00-561 Warszawa", stylist: "Anna Kowalska",
     description: "Studio stylizacji rzęs w centrum Warszawy. Specjalizujemy się w objętości i efektach glamour.",
-    priceFactor: 1.2,
-    deposit_percent: 0,
-    cover: "salon-1.jpg",
-    photos: [["lash-volume.jpg", "volume", "Mega volume 6D"], ["lash-cateye.jpg", "cateye", "Cat eye z objętością"], ["lash-wet.jpg", "wet", "Wet look"]],
-    team: [["Anna Kowalska", "Właścicielka, master stylistka"], ["Julia Nowak", "Stylistka rzęs"]],
+    priceFactor: 1.2, deposit_percent: 0, cover: "cover-1.jpg",
+    services: [0, 1, 2, 3, 6, 7, 9],
+    photos: [["volume-1.jpg", "Mega volume 6D"], ["volume-3.jpg", "Objętość 5D"], ["cateye-1.jpg", "Cat eye z objętością"], ["wet-1.jpg", "Wet look"], ["volume-4.jpg", "Glamour volume"]],
+    team: [["Anna Kowalska", "Właścicielka, master stylistka"], ["Julia Nowak", "Stylistka rzęs"], ["Zofia Mazur", "Młodsza stylistka"]],
   },
   {
-    email: "rzesowa.krakow@example.com",
-    name: "Rzęsowa Pracownia",
-    city: "Kraków",
-    address: "ul. Floriańska 8, 31-019 Kraków",
-    stylist: "Magdalena Wiśniewska",
+    email: "rzesowa.krakow@example.com", name: "Rzęsowa Pracownia", city: "Kraków",
+    address: "ul. Floriańska 8, 31-019 Kraków", stylist: "Magdalena Wiśniewska",
     description: "Kameralna pracownia przy Rynku. Stawiamy na naturalne stylizacje 1:1 i efekt doll.",
-    priceFactor: 1,
-    deposit_percent: 0,
-    cover: "salon-2.jpg",
-    photos: [["lash-classic.jpg", "classic", "Klasyczne 1:1"], ["lash-doll.jpg", "doll", "Doll look"]],
-    team: [["Magdalena Wiśniewska", "Stylistka rzęs"]],
+    priceFactor: 1, deposit_percent: 0, cover: "cover-2.jpg",
+    services: [0, 1, 5, 6, 7, 8],
+    photos: [["classic-1.jpg", "Klasyczne 1:1"], ["classic-3.jpg", "Naturalne 1:1, skręt C"], ["doll-1.jpg", "Doll look"], ["doll-3.jpg", "Doll 2D"]],
+    team: [["Magdalena Wiśniewska", "Stylistka rzęs"], ["Ewa Kamińska", "Stylistka brwi i rzęs"]],
   },
   {
-    email: "atelier.gdansk@example.com",
-    name: "Lash Atelier Gdańsk",
-    city: "Gdańsk",
-    address: "ul. Długa 20, 80-827 Gdańsk",
-    stylist: "Karolina Zielińska",
+    email: "atelier.gdansk@example.com", name: "Lash Atelier Gdańsk", city: "Gdańsk",
+    address: "ul. Długa 20, 80-827 Gdańsk", stylist: "Karolina Zielińska",
     description: "Atelier rzęs na Głównym Mieście. Fox eye, cat eye i stylizacje editorial. Rezerwacja z zadatkiem 20%.",
-    priceFactor: 1.1,
-    deposit_percent: 20,
-    cover: "salon-3.jpg",
-    photos: [["lash-fox.jpg", "fox", "Fox eye"], ["lash-cateye.jpg", "cateye", "Cat eye"], ["lash-classic.jpg", "classic", "Naturalne 1:1"]],
+    priceFactor: 1.1, deposit_percent: 20, cover: "cover-3.jpg",
+    services: [0, 1, 4, 6, 7],
+    photos: [["fox-1.jpg", "Fox eye"], ["fox-3.jpg", "Fox eye, skręt L"], ["cateye-2.jpg", "Cat eye"], ["cateye-3.jpg", "Cat eye wispy"], ["classic-2.jpg", "Naturalne 1:1"]],
     team: [["Karolina Zielińska", "Master stylistka"], ["Ola Lewandowska", "Stylistka rzęs"]],
   },
   {
-    email: "volumebar.wroclaw@example.com",
-    name: "Volume Bar Wrocław",
-    city: "Wrocław",
-    address: "Rynek 5, 50-106 Wrocław",
-    stylist: "Natalia Wójcik",
+    email: "volumebar.wroclaw@example.com", name: "Volume Bar Wrocław", city: "Wrocław",
+    address: "Rynek 5, 50-106 Wrocław", stylist: "Natalia Wójcik",
     description: "Szybkie i trwałe stylizacje objętościowe oraz modny wet look.",
-    priceFactor: 0.9,
-    deposit_percent: 0,
-    cover: "salon-1.jpg",
-    photos: [["lash-volume.jpg", "volume", "Objętość 4D"], ["lash-wet.jpg", "wet", "Wet look"], ["lash-doll.jpg", "doll", "Doll volume"]],
+    priceFactor: 0.9, deposit_percent: 0, cover: "cover-4.jpg",
+    services: [1, 2, 3, 5, 6, 9],
+    photos: [["volume-2.jpg", "Objętość 4D"], ["wet-2.jpg", "Wet look"], ["wet-3.jpg", "Kim K spikes"], ["doll-2.jpg", "Doll volume"]],
     team: [["Natalia Wójcik", "Stylistka rzęs"]],
+  },
+  {
+    email: "beauty.poznan@example.com", name: "Lash & Brow Poznań", city: "Poznań",
+    address: "ul. Półwiejska 30, 61-888 Poznań", stylist: "Weronika Kaczmarek",
+    description: "Rzęsy i brwi w jednym miejscu. Naturalne 1:1, lifting i henna.",
+    priceFactor: 0.85, deposit_percent: 0, cover: "cover-5.jpg",
+    services: [0, 1, 5, 6, 7, 8],
+    photos: [["classic-2.jpg", "Klasyczne 1:1"], ["classic-4.jpg", "Naturalny efekt"], ["doll-4.jpg", "Doll 1:1"], ["volume-2.jpg", "Lekka objętość 2D"]],
+    team: [["Weronika Kaczmarek", "Stylistka rzęs i brwi"], ["Paulina Dąbrowska", "Stylistka rzęs"]],
+  },
+  {
+    email: "foxeye.lodz@example.com", name: "Fox Eye Studio", city: "Łódź",
+    address: "ul. Piotrkowska 101, 90-425 Łódź", stylist: "Aleksandra Pawlak",
+    description: "Wydłużone, uniesione spojrzenie: fox eye, cat eye i stylizacje editorial.",
+    priceFactor: 0.95, deposit_percent: 0, cover: "cover-6.jpg",
+    services: [0, 2, 4, 6, 9],
+    photos: [["fox-2.jpg", "Fox eye"], ["fox-4.jpg", "Fox eye volume"], ["cateye-4.jpg", "Cat eye"], ["cateye-1.jpg", "Cat eye z objętością"]],
+    team: [["Aleksandra Pawlak", "Master stylistka"]],
+  },
+  {
+    email: "wetlook.katowice@example.com", name: "Wet Look Lounge", city: "Katowice",
+    address: "ul. Mariacka 15, 40-014 Katowice", stylist: "Klaudia Grabowska",
+    description: "Trendy z Instagrama: wet look, Kim K i anime lashes.",
+    priceFactor: 0.9, deposit_percent: 0, cover: "cover-2.jpg",
+    services: [1, 2, 3, 5, 6],
+    photos: [["wet-4.jpg", "Wet look"], ["wet-1.jpg", "Kim K"], ["volume-4.jpg", "Mega volume"], ["cateye-2.jpg", "Wispy cat eye"]],
+    team: [["Klaudia Grabowska", "Stylistka rzęs"], ["Nikola Jabłońska", "Stylistka rzęs"]],
+  },
+  {
+    email: "dollhouse.szczecin@example.com", name: "Doll House Lashes", city: "Szczecin",
+    address: "al. Wojska Polskiego 40, 70-475 Szczecin", stylist: "Martyna Król",
+    description: "Słodkie, otwarte spojrzenie – doll look i naturalne objętości.",
+    priceFactor: 0.8, deposit_percent: 0, cover: "cover-3.jpg",
+    services: [0, 1, 5, 6, 7],
+    photos: [["doll-1.jpg", "Doll look"], ["doll-2.jpg", "Doll volume"], ["classic-4.jpg", "Klasyczne 1:1"], ["volume-3.jpg", "Objętość 3D"]],
+    team: [["Martyna Król", "Stylistka rzęs"]],
   },
 ];
 
@@ -91,7 +122,8 @@ const formatPrice = (zl) => `${zl} zł`;
 
 function localKeys() {
   try {
-    const out = execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    // shell: na Windows `npx` to plik npx.cmd, którego execFileSync bez powłoki nie znajdzie.
+    const out = execFileSync("npx supabase status -o json", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], shell: true });
     const s = JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1));
     return { url: s.API_URL, key: s.SERVICE_ROLE_KEY ?? s.SECRET_KEY };
   } catch {
@@ -138,7 +170,7 @@ async function seedSalon(db, s) {
   const coverUrl = db.storage.from("salon-media").getPublicUrl(coverPath).data.publicUrl;
   const fields = {
     name: s.name, city: s.city, address: s.address, stylist: s.stylist, description: s.description,
-    price: `od ${formatPrice(Math.round(150 * s.priceFactor))}`, image_url: coverUrl, deposit_percent: s.deposit_percent, owner_id: ownerId,
+    price: `od ${formatPrice(Math.round((150 * s.priceFactor) / 5) * 5)}`, image_url: coverUrl, deposit_percent: s.deposit_percent, owner_id: ownerId,
   };
   let salon = must(await db.from("salons").select("id").eq("owner_id", ownerId).maybeSingle(), "salon");
   if (salon) must(await db.from("salons").update(fields).eq("id", salon.id), "salon");
@@ -149,21 +181,26 @@ async function seedSalon(db, s) {
   must(await db.from("salon_subscriptions").upsert({ salon_id: salonId, status: "active", current_period_end: periodEnd, updated_at: new Date().toISOString() }), "abonament");
 
   // Portfolio: pliki w folderze właściciela (wymaga tego dopasowanie salonów), adresy podpisane jak w panelu salonu.
-  const photos = must(await db.from("salon_photos").select("url").eq("salon_id", salonId), "portfolio");
-  for (const [i, [file, style, caption]] of s.photos.entries()) {
+  // Zdjęcia z poprzednich uruchomień seeda są zastępowane; zdjęcia dodane ręcznie zostają.
+  const old = must(await db.from("salon_photos").select("id,url").eq("salon_id", salonId), "portfolio");
+  const oldSeed = old.filter((p) => p.url.includes("/seed-portfolio-"));
+  if (oldSeed.length) must(await db.from("salon_photos").delete().in("id", oldSeed.map((p) => p.id)), "portfolio");
+  for (const [i, [file, caption]] of s.photos.entries()) {
     const path = `${ownerId}/seed-portfolio-${i + 1}.jpg`;
     await upload(db, path, file);
-    if (photos.some((p) => p.url.includes(`/seed-portfolio-${i + 1}.jpg`))) continue;
     const signed = must(await db.storage.from("salon-media").createSignedUrl(path, 60 * 60 * 24 * 365 * 10), "podpis portfolio");
-    must(await db.from("salon_photos").insert({ salon_id: salonId, url: signed.signedUrl, style_slug: style, caption }), "zdjęcie portfolio");
+    must(await db.from("salon_photos").insert({ salon_id: salonId, url: signed.signedUrl, style_slug: file.split("-")[0], caption }), "zdjęcie portfolio");
   }
 
-  const services = must(await db.from("salon_services").select("name").eq("salon_id", salonId), "usługi");
-  const newServices = SERVICES.filter((x) => !services.some((e) => e.name === x.name)).map((x) => {
+  // Oferta z seeda jest zastępowana przy każdym uruchomieniu (także nazwy z wcześniejszej wersji seeda);
+  // usługi dodane ręcznie w panelu salonu zostają.
+  const seedNames = [...SERVICES.map((x) => x.name), ...LEGACY_SERVICE_NAMES];
+  must(await db.from("salon_services").delete().eq("salon_id", salonId).in("name", seedNames), "usługi");
+  const newServices = s.services.map((i) => SERVICES[i]).map((x) => {
     const zl = Math.round((x.price * s.priceFactor) / 5) * 5;
     return { salon_id: salonId, name: x.name, description: x.description, price: formatPrice(zl), price_cents: zl * 100, duration_min: x.duration_min };
   });
-  if (newServices.length) must(await db.from("salon_services").insert(newServices), "usługi");
+  must(await db.from("salon_services").insert(newServices), "usługi");
 
   const team = must(await db.from("salon_employees").select("name").eq("salon_id", salonId), "zespół");
   const newTeam = s.team.filter(([n]) => !team.some((e) => e.name === n)).map(([name, role]) => ({ salon_id: salonId, name, role }));

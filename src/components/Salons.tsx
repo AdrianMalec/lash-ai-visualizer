@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MapPin, Sparkles, Eye, Loader2, RefreshCw, LogIn } from "lucide-react";
 import { Link } from "react-router-dom";
+import { SalonDirectory } from "@/components/SalonDirectory";
 
 type Result = { matches: SalonMatch[]; analyzedPhotos: number; skippedPhotos: number; emptyReason: string | null };
 const EMPTY_MESSAGES: Record<string, string> = {
@@ -91,7 +92,7 @@ export const Salons = () => {
           {approved && <div className="inline-flex items-center gap-3 text-sm text-primary"><Sparkles size={16} />{styles.find(s => s.slug === approved.style)?.name || "Twoja wizualizacja"}</div>}
         </div>
 
-        {!approved && <p className="text-center text-muted-foreground">Zatwierdź wizualizację, aby znaleźć pasujące prace salonów.</p>}
+        {!approved && <><p className="text-center text-muted-foreground">Zatwierdź wizualizację, aby znaleźć pasujące prace salonów.</p><SalonDirectory /></>}
         {loading && <div role="status" className="flex items-center justify-center gap-3 py-12 text-primary"><Loader2 className="animate-spin" />Porównujemy rzęsy ze zdjęciami portfolio…</div>}
         {needsLogin && !loading && <div className="text-center space-y-4"><p className="text-muted-foreground">Zaloguj się, aby znaleźć salon dla tej wizualizacji.</p><Button asChild><Link to="/auth"><LogIn /> Zaloguj się</Link></Button><Button variant="outline" className="ml-2" onClick={() => setRetry(v => v + 1)}><RefreshCw /> Sprawdź ponownie</Button></div>}
         {error && !needsLogin && <div role="alert" className="text-center space-y-4"><p className="text-destructive">{error}</p><Button variant="outline" onClick={() => setRetry(v => v + 1)}><RefreshCw /> Spróbuj ponownie</Button></div>}
