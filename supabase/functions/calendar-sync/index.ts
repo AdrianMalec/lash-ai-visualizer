@@ -6,9 +6,13 @@ import { allowedCalendarUrl, parseIcsBusy } from './ical.ts';
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const bodySchema = z.object({ salon_id: z.string().uuid() });
 
+const SYNC_FAILED = 'Nie udało się pobrać kalendarza. Sprawdź prywatny adres iCal i spróbuj ponownie.';
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Niedozwolona metoda' }, 405);
+  // Po sprawdzeniu dostępu błąd zapisujemy w calendar_connections.last_error, żeby panel salonu go pokazał.
+  let saveError: ((message: string) => PromiseLike<unknown>) | null = null;
   try {
     const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
     if (!token) return json({ error: 'Zaloguj się, aby synchronizować kalendarz' }, 401);
@@ -22,6 +26,7 @@ Deno.serve(async req => {
     const userDb = createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
     const { data: connection, error: connectionError } = await userDb.from('calendar_connections').select('import_url').eq('salon_id', parsed.data.salon_id).maybeSingle();
     if (connectionError || !connection) return json({ error: 'Brak dostępu do kalendarza salonu' }, 403);
+    saveError = message => userDb.from('calendar_connections').update({ last_error: message, updated_at: new Date().toISOString() }).eq('salon_id', parsed.data.salon_id);
     if (!allowedCalendarUrl(connection.import_url)) return json({ error: 'Podaj prawidłowy adres HTTPS kalendarza Google, Apple lub Outlook' }, 400);
     const response = await fetch(connection.import_url, { signal: AbortSignal.timeout(15000), headers: { Accept: 'text/calendar' } });
     if (!response.ok) throw new Error(`Calendar HTTP ${response.status}`);
@@ -35,6 +40,7 @@ Deno.serve(async req => {
     return json({ synced });
   } catch (error) {
     console.error('Calendar sync failed', error instanceof Error ? error.message : 'unknown');
-    return json({ error: 'Nie udało się pobrać kalendarza. Sprawdź prywatny adres iCal i spróbuj ponownie.' }, 500);
+    try { await saveError?.(SYNC_FAILED); } catch { /* błąd zapisu nie zmienia odpowiedzi */ }
+    return json({ error: SYNC_FAILED }, 500);
   }
 });

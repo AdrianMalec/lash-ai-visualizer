@@ -35,6 +35,7 @@ Stan na grudzień 2026: **20 plików, 135 testów**, wszystkie przechodzą.
 | `visualization-events.test.ts` | `src/lib/salon-matching.ts` | Przekazanie zatwierdzonej wizualizacji zdarzeniem i brak zapisu selfie w `localStorage` / `sessionStorage`. |
 | `booking-email.test.ts` | `_shared/booking-email.ts` | Konfiguracja SMTP z env (domyślnie lokalny Mailpit, port 465 = SSL, błędne wartości), treść maila do klientki i do salonu (termin w czasie polskim, czas letni, zadatek, zmiana terminu), ucieczka HTML i brak nowych linii w temacie. |
 | `booking-confirmation.test.tsx` | `Bookings`, `BookingSummary`, `src/lib/booking-confirmation.ts` | Cała rezerwacja w UI: po „Potwierdź rezerwację” zostaje podsumowanie (salon, usługa, termin, cena, zadatek) i wywoływana jest funkcja `send-booking-confirmation`; ekran nie znika po odświeżeniu listy wizyt; komunikaty o wysłanym lub niewysłanym mailu. |
+| `salon-appointments.test.ts` | `src/lib/salon-appointments.ts`, `salonChangeEmail` | Statusy wizyt w panelu salonu (zrealizowana dopiero od rozpoczęcia wizyty), kiedy powiadomić klientkę o przeniesieniu, treść e-maila o odwołaniu i zmianie terminu przez salon (czas polski, brak wstrzyknięć w temat i HTML). |
 | `ui.test.tsx` | `NotFound`, `cn()` | Render strony 404 z Testing Library, łączenie klas Tailwind. |
 
 ## Błędy wykryte przez testy

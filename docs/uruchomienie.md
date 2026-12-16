@@ -120,7 +120,7 @@ Polecenie działa w pierwszym planie i przeładowuje funkcje po zmianie plików 
 | `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_MODEL_PRO`, `GEMINI_MATCH_MODEL` | opcjonalna zmiana modeli (domyślne: `gemini-3.1-flash-image`, `gemini-3-pro-image`, `gemini-3.6-flash`) |
 | `PAYMENTS_MODE` | `mock` (domyślnie) albo `stripe` – patrz rozdział 5; używany przez `create-payment`, `verify-payment`, `create-checkout`, `check-subscription`, `customer-portal` |
 | `STRIPE_SECRET_KEY` | te same funkcje, tylko przy `PAYMENTS_MODE=stripe` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `SMTP_FROM` | `send-booking-confirmation` (e-mail z potwierdzeniem wizyty); puste = lokalny Mailpit – patrz niżej |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `SMTP_FROM` | `send-booking-confirmation` (e-mail z potwierdzeniem wizyty) i `notify-appointment-change` (e-mail o odwołaniu lub przeniesieniu wizyty przez salon); puste = lokalny Mailpit – patrz niżej |
 
 Jeśli klucz nie ma dostępu do modelu obrazu (darmowy plan), `lash-tryon` zwraca komunikat „Model … nie jest dostępny dla tego klucza Gemini (limit 0 na darmowym planie)” i oddaje pobrany kredyt wizualizacji.
 
@@ -129,6 +129,8 @@ Funkcje AI wywołują bezpośrednio `https://generativelanguage.googleapis.com/v
 ### E-mail z potwierdzeniem wizyty
 
 Po potwierdzeniu rezerwacji (albo po opłaceniu zadatku) aplikacja pokazuje podsumowanie wizyty – salon, usługę, termin, cenę i zadatek – i wywołuje funkcję `send-booking-confirmation`. Funkcja wysyła przez SMTP dwa maile: potwierdzenie do klientki (na adres jej konta) i powiadomienie do salonu (na adres konta właściciela salonu). Po zmianie terminu oba maile idą ponownie, a odświeżenie strony nie wysyła ich drugi raz (kolumna `appointments.confirmation_sent_for`, migracja 0011).
+
+Gdy salon w swoim kalendarzu odwoła wizytę z rezerwacji online albo przeniesie ją na inną godzinę, panel wywołuje funkcję `notify-appointment-change`, która wysyła klientce e-mail o odwołaniu lub o nowym terminie (z poprzednią godziną). Funkcję może wywołać tylko właściciel salonu, do którego należy wizyta.
 
 Lokalnie nic nie trzeba ustawiać: przy pustych `SMTP_*` funkcja łączy się z Mailpitem z `npm run db:start` (w sieci Dockera `inbucket:1025`), a wiadomości widać na http://127.0.0.1:54324. Port SMTP Mailpita jest też wystawiony na komputer jako 54325 (`[local_smtp]` w `config.toml`).
 

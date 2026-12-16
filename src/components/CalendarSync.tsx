@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CalendarDays, Check, Clipboard, Loader2, RefreshCw, Save } from 'lucide-react';
 import { toast } from 'sonner';
+import { functionErrorMessage } from '@/lib/function-errors';
 
 type Connection = { salon_id: string; feed_token: string; import_url: string; last_synced_at: string | null; last_error: string };
 
@@ -35,7 +36,10 @@ export function CalendarSync({ salonId }: { salonId: string }) {
     setBusy(true);
     const { data, error } = await supabase.functions.invoke<{ synced?: number; error?: string }>('calendar-sync', { body: { salon_id: salonId } });
     setBusy(false);
-    if (error || data?.error) return toast.error(data?.error ?? 'Nie udało się zsynchronizować kalendarza');
+    if (error || data?.error) {
+      toast.error(data?.error ?? await functionErrorMessage(error, 'calendar-sync', 'Nie udało się zsynchronizować kalendarza'));
+      return load();
+    }
     toast.success(`Zsynchronizowano ${data?.synced ?? 0} zajętych terminów`); await load();
   };
   const copy = async () => { await navigator.clipboard.writeText(feedUrl); setCopied(true); setTimeout(() => setCopied(false), 2000); };

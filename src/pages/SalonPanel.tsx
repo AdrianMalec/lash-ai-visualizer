@@ -9,11 +9,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ChevronLeft, ChevronRight, Loader2, Plus, Trash2, Upload } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Check, ChevronLeft, ChevronRight, Loader2, Plus, RotateCcw, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { BookingHours } from "@/components/BookingHours";
 import { SalonPayments } from "@/components/SalonPayments";
+import { ClientCards } from "@/components/ClientCards";
+import { CalendarSync } from "@/components/CalendarSync";
 import { parsePriceCents } from "@/lib/payments";
+import { APPOINTMENT_STATUS, canComplete, needsRescheduleNotice, notifyClient } from "@/lib/salon-appointments";
 
 type Salon = { id: string; name: string; city: string; stylist: string; price: string; description: string; address: string };
 type Photo = { id: string; url: string; style_slug: string | null; custom_style: string; caption: string };
@@ -22,6 +26,7 @@ type Service = { id: string; name: string; description: string; price: string; d
 type Appt = {
   id: string; employee_id: string | null; client_name: string; client_phone: string;
   service: string; starts_at: string; duration_min: number; notes: string; status: string; client_id: string | null;
+  client_email: string | null;
 };
 
 const HOURS = Array.from({ length: 13 }, (_, i) => 8 + i); // 8:00–20:00
@@ -34,6 +39,15 @@ const startOfWeek = (d: Date) => {
 const pad = (n: number) => String(n).padStart(2, "0");
 const toLocalInput = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+const TABS = ["calendar", "clients", "services", "portfolio", "team", "profile", "hours", "sync", "payments"];
+/** Zakładka z adresu: ?tab=… albo powrót z płatności za abonament (?subscription=…). */
+const initialTab = () => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.has("subscription")) return "payments";
+  const tab = params.get("tab") ?? "";
+  return TABS.includes(tab) ? tab : "calendar";
+};
 
 export default function SalonPanel() {
   const nav = useNavigate();
@@ -67,14 +81,16 @@ export default function SalonPanel() {
         ) : uid ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-8"><p className="text-gold font-display text-2xl">{salon.name}</p><Button asChild variant="outline" size="sm"><Link to={`/salon/${salon.id}`}>Zobacz publiczną wizytówkę</Link></Button></div>
-            <Tabs defaultValue={new URLSearchParams(window.location.search).has("subscription") || new URLSearchParams(window.location.search).get("tab") === "payments" ? "payments" : "calendar"}>
+            <Tabs defaultValue={initialTab()}>
               <TabsList className="flex-wrap h-auto">
                 <TabsTrigger value="calendar">Kalendarz</TabsTrigger>
+                <TabsTrigger value="clients">Klientki</TabsTrigger>
                 <TabsTrigger value="services">Usługi</TabsTrigger>
                 <TabsTrigger value="portfolio">Portfolio</TabsTrigger>
                 <TabsTrigger value="team">Pracownicy</TabsTrigger>
                 <TabsTrigger value="profile">Profil</TabsTrigger>
                 <TabsTrigger value="hours">Godziny rezerwacji</TabsTrigger>
+                <TabsTrigger value="sync">Synchronizacja kalendarza</TabsTrigger>
                 <TabsTrigger value="payments">Płatności</TabsTrigger>
               </TabsList>
               <TabsContent value="payments"><SalonPayments salonId={salon.id} /></TabsContent>
@@ -84,6 +100,8 @@ export default function SalonPanel() {
               <TabsContent value="team"><TeamTab salonId={salon.id} uid={uid} /></TabsContent>
               <TabsContent value="profile"><ProfileTab salon={salon} onSaved={setSalon} /></TabsContent>
               <TabsContent value="hours"><BookingHours salonId={salon.id} /></TabsContent>
+              <TabsContent value="clients"><ClientCards salonId={salon.id} /></TabsContent>
+              <TabsContent value="sync"><CalendarSync salonId={salon.id} /></TabsContent>
             </Tabs>
           </>
         ) : null}
@@ -135,8 +153,9 @@ function PortfolioTab({ salonId, uid }: { salonId: string; uid: string }) {
   };
 
   const remove = async (id: string) => {
-    await supabase.from("salon_photos").delete().eq("id", id);
-    load();
+    const { error } = await supabase.from("salon_photos").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Usunięto zdjęcie"); load();
   };
 
   return (
@@ -218,12 +237,17 @@ function TeamTab({ salonId, uid }: { salonId: string; uid: string }) {
       if (error) throw error;
       setForm({ name: "", role: "Stylistka rzęs", phone: "", color: "#d4af37" });
       setAvatar(null);
+      toast.success("Dodano pracownika");
       load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Błąd zapisu");
     } finally { setBusy(false); }
   };
-  const remove = async (id: string) => { await supabase.from("salon_employees").delete().eq("id", id); load(); };
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("salon_employees").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Usunięto pracownika"); load();
+  };
 
   return (
     <div className="space-y-8 mt-6">
@@ -278,9 +302,14 @@ function ServicesTab({ salonId }: { salonId: string }) {
     const { error } = await supabase.from("salon_services").insert({ ...form, price_cents: parsePriceCents(form.price), salon_id: salonId });
     if (error) return toast.error(error.message);
     setForm({ name: "", description: "", price: "", duration_min: 60 });
+    toast.success("Dodano usługę");
     load();
   };
-  const remove = async (id: string) => { await supabase.from("salon_services").delete().eq("id", id); load(); };
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("salon_services").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Usunięto usługę"); load();
+  };
 
   return (
     <div className="space-y-8 mt-6">
@@ -323,11 +352,13 @@ function CalendarTab({ salonId }: { salonId: string }) {
   const [services, setServices] = useState<Service[]>([]);
   const [filter, setFilter] = useState("all");
   const [edit, setEdit] = useState<Partial<Appt> & { local?: string } | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const weekEnd = useMemo(() => { const d = new Date(week); d.setDate(d.getDate() + dayCount); return d; }, [week, dayCount]);
   const load = () =>
     supabase.from("appointments").select("*").eq("salon_id", salonId)
-      .eq("status", "confirmed")
+      .in("status", ["confirmed", "completed"])
       .gte("starts_at", week.toISOString()).lt("starts_at", weekEnd.toISOString()).order("starts_at")
       .then(({ data }) => setAppts((data ?? []) as Appt[]));
   useEffect(() => { load(); }, [salonId, week, dayCount]);
@@ -346,24 +377,51 @@ function CalendarTab({ salonId }: { salonId: string }) {
       employee_id: filter !== "all" ? filter : team[0]?.id ?? null });
   };
 
+  /** Wynik powiadomienia klientki dopisany do komunikatu o zapisie. */
+  const report = (done: string, notice?: Awaited<ReturnType<typeof notifyClient>>) => {
+    if (!notice) return toast.success(done);
+    if ("error" in notice) return toast.warning(`${done} ${notice.error}`);
+    toast.success(notice.sent ? `${done} Klientka dostała e-mail${notice.email ? ` (${notice.email})` : ""}.` : `${done} Klientka nie ma adresu e-mail – powiadom ją telefonicznie.`);
+  };
+
   const save = async () => {
     if (!edit?.client_name?.trim() || !edit.local) return toast.error("Podaj klientkę i termin");
+    const startsAt = new Date(edit.local).toISOString();
     const payload = {
       salon_id: salonId, employee_id: edit.employee_id || null, client_name: edit.client_name.trim(),
       client_phone: edit.client_phone ?? "", service: edit.service ?? "", notes: edit.notes ?? "",
-      duration_min: Number(edit.duration_min) || 60, starts_at: new Date(edit.local).toISOString(),
+      duration_min: Number(edit.duration_min) || 60, starts_at: startsAt,
     };
+    const before = edit.id ? appts.find((a) => a.id === edit.id) : undefined;
+    setBusy(true);
     const { error } = edit.id
       ? await supabase.from("appointments").update(payload).eq("id", edit.id)
       : await supabase.from("appointments").insert(payload);
+    if (error) { setBusy(false); return toast.error(error.message); }
+    const notice = edit.id && needsRescheduleNotice(before, startsAt)
+      ? await notifyClient(edit.id, "rescheduled", before?.starts_at)
+      : undefined;
+    setBusy(false);
+    report("Zapisano wizytę.", notice);
+    setEdit(null); load();
+  };
+  const setStatus = async (status: "completed" | "confirmed") => {
+    if (!edit?.id) return;
+    setBusy(true);
+    const { error } = await supabase.from("appointments").update({ status }).eq("id", edit.id);
+    setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success("Zapisano wizytę");
+    toast.success(status === "completed" ? "Wizyta oznaczona jako zrealizowana." : "Przywrócono wizytę jako potwierdzoną.");
     setEdit(null); load();
   };
   const remove = async () => {
     if (!edit?.id) return;
+    setBusy(true);
     const { error } = await supabase.from("appointments").update({ status: "cancelled" }).eq("id", edit.id);
-    if (error) return toast.error(error.message);
+    if (error) { setBusy(false); setConfirmCancel(false); return toast.error(error.message); }
+    const notice = edit.client_id || edit.client_email ? await notifyClient(edit.id, "cancelled") : undefined;
+    setBusy(false); setConfirmCancel(false);
+    report("Wizyta odwołana.", notice);
     setEdit(null); load();
   };
 
@@ -410,9 +468,10 @@ function CalendarTab({ salonId }: { salonId: string }) {
                 const top = (s.getHours() + s.getMinutes() / 60 - HOURS[0]) * ROW;
                 return (
                   <button key={a.id} onClick={() => setEdit({ ...a, local: toLocalInput(s) })}
-                    className="absolute left-1 right-1 p-1.5 text-left text-[11px] overflow-hidden bg-background/90 border-l-4 shadow-deep"
-                    style={{ top, height: Math.max(24, (a.duration_min / 60) * ROW - 2), borderColor: colorOf(a.employee_id) }}>
-                    <div className="font-medium">{pad(s.getHours())}:{pad(s.getMinutes())} {a.client_name}</div>
+                    className={`absolute left-1 right-1 p-1.5 text-left text-[11px] overflow-hidden bg-background/90 border-l-4 shadow-deep ${a.status === "completed" ? "opacity-60" : ""}`}
+                    style={{ top, height: Math.max(24, (a.duration_min / 60) * ROW - 2), borderColor: colorOf(a.employee_id) }}
+                    title={APPOINTMENT_STATUS[a.status] ?? a.status}>
+                    <div className="font-medium">{a.status === "completed" && <Check className="inline w-3 h-3 mr-0.5 text-primary" aria-label="Zrealizowana" />}{pad(s.getHours())}:{pad(s.getMinutes())} {a.client_name}</div>
                     <div className="text-muted-foreground truncate">{a.service}</div>
                   </button>
                 );
@@ -427,6 +486,12 @@ function CalendarTab({ salonId }: { salonId: string }) {
           <DialogHeader><DialogTitle>{edit?.id ? "Edytuj wizytę" : "Nowa wizyta"}</DialogTitle></DialogHeader>
           {edit && (
             <div className="grid gap-3">
+              {edit.id && (
+                <p className="text-sm text-muted-foreground">
+                  Status: <span className="text-primary">{APPOINTMENT_STATUS[edit.status ?? ""] ?? edit.status}</span>
+                  {edit.client_id ? " · rezerwacja online" : " · wizyta dodana przez salon"}
+                </p>
+              )}
               <div><Label>Klientka</Label><Input value={edit.client_name ?? ""} onChange={(e) => setEdit({ ...edit, client_name: e.target.value })} /></div>
               <div><Label>Telefon</Label><Input value={edit.client_phone ?? ""} onChange={(e) => setEdit({ ...edit, client_phone: e.target.value })} /></div>
               <div>
@@ -456,14 +521,44 @@ function CalendarTab({ salonId }: { salonId: string }) {
                 </select>
               </div>
               <div><Label>Notatki</Label><Textarea value={edit.notes ?? ""} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></div>
-              <div className="flex gap-2 justify-end">
-                {edit.id && <Button variant="destructive" onClick={remove}><Trash2 /> Anuluj wizytę</Button>}
-                <Button onClick={save}>Zapisz</Button>
+              <div className="flex flex-wrap gap-2 justify-end">
+                {edit.id && edit.status === "confirmed" && (
+                  <Button variant="outline" onClick={() => setStatus("completed")} disabled={busy || !canComplete(edit.status, edit.starts_at)}
+                    title={canComplete(edit.status, edit.starts_at) ? undefined : "Wizytę można oznaczyć jako zrealizowaną od chwili jej rozpoczęcia"}>
+                    <Check /> Zrealizowana
+                  </Button>
+                )}
+                {edit.id && edit.status === "completed" && (
+                  <Button variant="outline" onClick={() => setStatus("confirmed")} disabled={busy}><RotateCcw /> Cofnij realizację</Button>
+                )}
+                {edit.id && edit.status === "confirmed" && (
+                  <Button variant="destructive" onClick={() => setConfirmCancel(true)} disabled={busy}><X /> Odwołaj wizytę</Button>
+                )}
+                <Button onClick={save} disabled={busy}>{busy && <Loader2 className="animate-spin" />} Zapisz</Button>
               </div>
             </div>
           )}
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={confirmCancel} onOpenChange={(o) => !busy && setConfirmCancel(o)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Odwołać wizytę?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {edit?.client_name} · {edit?.starts_at && new Date(edit.starts_at).toLocaleString("pl-PL", { dateStyle: "long", timeStyle: "short" })}.{" "}
+              Termin zostanie zwolniony{edit?.client_id || edit?.client_email ? ", a klientka dostanie e-mail z informacją o odwołaniu" : ""}. Wizyta zostaje w historii jako odwołana.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Nie, zostaw</AlertDialogCancel>
+            <AlertDialogAction onClick={(e) => { e.preventDefault(); remove(); }} disabled={busy}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {busy && <Loader2 className="animate-spin" />} Odwołaj wizytę
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
