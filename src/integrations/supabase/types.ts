@@ -169,6 +169,40 @@ export type Database = {
           },
         ]
       }
+      client_visualizations: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          image_path: string
+          note: string
+          style: string
+          style_name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          image_path: string
+          note?: string
+          style?: string
+          style_name?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          image_path?: string
+          note?: string
+          style?: string
+          style_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       external_busy_blocks: {
         Row: {
           ends_at: string

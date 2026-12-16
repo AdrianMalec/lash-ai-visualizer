@@ -34,6 +34,7 @@ export const Navbar = () => {
       {email ? (
         <>
           <Button asChild variant="ghost" size="sm"><Link to="/bookings?view=mine">Moje wizyty</Link></Button>
+          <Button asChild variant="ghost" size="sm"><Link to="/visualizations">Wizualizacje</Link></Button>
           <Button variant="ghost" size="sm" title={email} onClick={() => supabase.auth.signOut()}><LogOut />Wyloguj</Button>
         </>
       ) : (

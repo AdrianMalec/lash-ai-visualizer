@@ -1,6 +1,6 @@
 # Model danych
 
-Schemat powstaje z migracji SQL w `drizzle/migrations` (0000–0009) i działa w PostgreSQL (Supabase). Tabela `auth.users` należy do Supabase Auth. Typy TypeScript odpowiadające tabelom są w `src/integrations/supabase/types.ts`.
+Schemat powstaje z migracji SQL w `drizzle/migrations` (0000–0010) i działa w PostgreSQL (Supabase). Tabela `auth.users` należy do Supabase Auth. Typy TypeScript odpowiadające tabelom są w `src/integrations/supabase/types.ts`.
 
 ## Diagram ERD
 
@@ -11,6 +11,7 @@ erDiagram
   AUTH_USERS ||--|| PROFILES : "1:1"
   AUTH_USERS ||--o{ USER_ROLES : ma
   PROFILES ||--|| AI_WALLETS : portfel
+  AUTH_USERS ||--o{ CLIENT_VISUALIZATIONS : "wizualizacje (7 dni)"
   PROFILES ||--o{ SALONS : "jest właścicielem (owner_id)"
   PROFILES ||--o{ PAYMENT_ORDERS : "zamawia (user_id)"
   SALONS ||--o{ SALON_PHOTOS : portfolio
@@ -49,6 +50,13 @@ erDiagram
   AI_WALLETS {
     uuid user_id PK
     int balance "domyślnie 3"
+  }
+  CLIENT_VISUALIZATIONS {
+    uuid id PK
+    uuid user_id FK
+    text image_path UK "bucket client-visualizations"
+    text style_name
+    timestamptz expires_at "created_at + 7 dni"
   }
   LASH_STYLES {
     uuid id PK
@@ -193,6 +201,7 @@ erDiagram
 | `consume_ai_credit()`, `refund_ai_credit(user)` | RPC | Pobranie i zwrot kredytu wizualizacji. |
 | `finalize_paid_booking(order)`, `claim_paid_ai_pack(order)` | RPC | Idempotentne zaksięgowanie opłaconego zamówienia. |
 | `submit_review(wizyta, ocena, komentarz)` | RPC | Opinia tylko po zrealizowanej wizycie. |
+| `set_visualization_expiry()` | trigger na `client_visualizations` | Ustawia `expires_at` na 7 dni od zapisu (niezależnie od tego, co wyśle przeglądarka). |
 | `sync_salon_client()` | trigger | Tworzy/aktualizuje kartę klientki przy rezerwacji. |
 | `replace_external_busy_blocks(salon, events)` | RPC | Podmiana bloków zajętości po synchronizacji kalendarza. |
 
@@ -204,3 +213,4 @@ erDiagram
 | `profiles`, `ai_wallets`, `payment_orders` | właściciel rekordu lub admin | tylko funkcje serwerowe / RPC |
 | `appointments` | właściciel salonu lub admin; klientka przez RPC | właściciel salonu; klientka przez RPC |
 | `salon_clients`, `lash_mappings`, `health_consents`, `calendar_connections` | właściciel salonu lub admin | właściciel salonu lub admin |
+| `client_visualizations` (+ pliki w prywatnym buckecie `client-visualizations`) | tylko klientka, i tylko przed `expires_at` | klientka zapisuje i usuwa własne; wygasłe usuwa funkcja `lash-tryon` |

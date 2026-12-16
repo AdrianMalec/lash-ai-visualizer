@@ -31,3 +31,9 @@ verify_jwt = false
 
 [functions.verify-nip]
 verify_jwt = false
+
+[storage.buckets.client-visualizations]
+# Wizualizacje AI klientek (prywatne, 7 dni); polityki dostępu tworzy migracja 0010.
+public = false
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/png", "image/jpeg", "image/webp"]

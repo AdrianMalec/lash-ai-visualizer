@@ -58,9 +58,9 @@ flowchart LR
 |---|---|
 | **Aktor** | Klientka (zalogowana, konto zaakceptowane) |
 | **Warunki wstępne** | Klientka ma co najmniej 1 kredyt wizualizacji. |
-| **Scenariusz główny** | 1. Klientka otwiera sekcję wizualizacji i robi zdjęcie kamerą lub wgrywa plik. 2. Wybiera efekt gotowy, zdjęcie inspiracji albo parametry własne. 3. System pobiera 1 kredyt (`consume_ai_credit`) i wysyła zdjęcie do funkcji `lash-tryon`. 4. Model AI zwraca zdjęcie z nowymi rzęsami. 5. Klientka porównuje wynik z oryginałem i zatwierdza wizualizację. |
+| **Scenariusz główny** | 1. Klientka otwiera sekcję wizualizacji i robi zdjęcie kamerą lub wgrywa plik. 2. Wybiera efekt gotowy, zdjęcie inspiracji albo parametry własne. 3. System pobiera 1 kredyt (`consume_ai_credit`) i wysyła zdjęcie do funkcji `lash-tryon`. 4. Model AI zwraca zdjęcie z nowymi rzęsami w pełnym kadrze i proporcjach oryginału; wynik zapisuje się na profilu klientki („Moje wizualizacje”) na 7 dni. 5. Klientka porównuje wynik z oryginałem i zatwierdza wizualizację. |
 | **Scenariusze alternatywne** | 3a. Brak kredytów: system proponuje zakup pakietu (UC6). 4a. Błąd lub limit AI: komunikat i zwrot kredytu (`refund_ai_credit`). |
-| **Warunki końcowe** | Zatwierdzona wizualizacja jest przekazana do dopasowania salonów (zdarzenie `lash:approved`); zdjęcie nie jest zapisywane. |
+| **Warunki końcowe** | Zatwierdzona wizualizacja jest przekazana do dopasowania salonów (zdarzenie `lash:approved`). Wygenerowane wizualizacje są widoczne tylko dla klientki przez 7 dni, potem wygasają i są usuwane. |
 
 ### UC3 – Dopasowanie salonów
 

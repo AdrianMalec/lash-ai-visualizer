@@ -38,6 +38,7 @@ Konfiguracja lokalnego środowiska jest w `supabase/config.toml`:
 
 - adres frontendu (`site_url`) i dozwolone przekierowania po logowaniu,
 - bucket Storage `salon-media` (zdjęcia portfolio i pracowników) – tworzony automatycznie,
+- prywatny bucket `client-visualizations` (wizualizacje klientek przechowywane 7 dni) – tworzony automatycznie (oraz przez migrację 0010),
 - potwierdzanie e-maili przy rejestracji – wiadomości trafiają do Mailpit (http://127.0.0.1:54324), nic nie jest wysyłane na zewnątrz,
 - funkcje `lash-tryon` i `verify-nip` bez weryfikacji JWT przez bramkę (same sprawdzają token).
 
@@ -45,7 +46,7 @@ Zatrzymanie: `npm run db:stop` (dane zostają w wolumenach Dockera). Pełne wycz
 
 ## 3. Migracje bazy danych
 
-Migracje są w `drizzle/migrations` (0000 → 0009) i są wykonywane przez drizzle-kit:
+Migracje są w `drizzle/migrations` (0000 → 0010) i są wykonywane przez drizzle-kit:
 
 ```bash
 npm run db:migrate    # = drizzle-kit migrate
@@ -54,6 +55,28 @@ npm run db:migrate    # = drizzle-kit migrate
 Bez ustawionej zmiennej `DATABASE_URL` drizzle-kit łączy się z lokalną bazą `postgresql://postgres:postgres@127.0.0.1:54322/postgres` (patrz `drizzle.config.ts`). drizzle-kit zapisuje wykonane migracje w tabeli `drizzle.__drizzle_migrations`, więc ponowne uruchomienie wykonuje tylko nowe pliki.
 
 Komunikat `NOTICE … trigger "sync_salon_client_on_appointment" … does not exist, skipping` przy pierwszym uruchomieniu jest oczekiwany (migracja 0008 usuwa wyzwalacz warunkowo przed jego utworzeniem).
+
+### Przykładowe dane (salony i klientka testowa)
+
+```bash
+npm run db:seed       # = node scripts/seed-salons.mjs
+```
+
+Skrypt korzysta z kluczy z `npx supabase status`, więc wystarczy działający `npm run db:start` i wgrane migracje. Można go uruchamiać wielokrotnie – nie tworzy duplikatów i przywraca hasła testowe. Zakłada:
+
+- 6 stylizacji w słowniku `lash_styles` (classic, volume, cateye, doll, fox, wet) – potrzebne do trybu „Gotowe stylizacje”,
+- 4 zaakceptowane salony z potwierdzonym e-mailem, aktywnym abonamentem, okładką, portfolio (zdjęcia w `salon-media`, więc działa dopasowanie salonów), 5 usługami z cenami, zespołem i godzinami rezerwacji (pon–pt 9–18, sob 10–15),
+- konto klientki z 20 wizualizacjami.
+
+| Konto | E-mail | Hasło |
+|---|---|---|
+| Glamour Lash Studio (Warszawa) | `glamour.warszawa@example.com` | `SalonTest123!` |
+| Rzęsowa Pracownia (Kraków) | `rzesowa.krakow@example.com` | `SalonTest123!` |
+| Lash Atelier Gdańsk (Gdańsk, zadatek 20%) | `atelier.gdansk@example.com` | `SalonTest123!` |
+| Volume Bar Wrocław (Wrocław) | `volumebar.wroclaw@example.com` | `SalonTest123!` |
+| Klientka testowa | `klientka@example.com` | `KlientkaTest123!` |
+
+To wyłącznie dane testowe do lokalnej bazy – nie uruchamiaj skryptu na produkcji. Dla innej bazy ustaw `SUPABASE_URL` i `SUPABASE_SERVICE_ROLE_KEY`.
 
 ### Pierwszy administrator
 
