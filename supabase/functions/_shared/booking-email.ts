@@ -146,5 +146,31 @@ export function salonEmail(d: BookingEmailDetails, to: string): EmailMessage {
   };
 }
 
+export type SalonChange = 'cancelled' | 'rescheduled';
+
+/**
+ * Wiadomość dla klientki, gdy to salon odwołał wizytę albo przeniósł ją na inny termin.
+ * Przy przeniesieniu `d.startsAt` to już nowy termin, a `previousStartsAt` – stary.
+ */
+export function salonChangeEmail(d: BookingEmailDetails, change: SalonChange, previousStartsAt?: string): EmailMessage {
+  const cancelled = change === 'cancelled';
+  const title = cancelled ? 'Salon odwołał wizytę' : 'Salon zmienił termin wizyty';
+  const was = previousStartsAt ? ` (wcześniej: ${formatVisitDate(previousStartsAt)}, godz. ${formatVisitTime(previousStartsAt)})` : '';
+  const intro = cancelled
+    ? `Dzień dobry ${oneLine(d.clientName)}, niestety salon ${oneLine(d.salonName)} odwołał Twoją wizytę:`
+    : `Dzień dobry ${oneLine(d.clientName)}, salon ${oneLine(d.salonName)} przeniósł Twoją wizytę na nowy termin${was}:`;
+  const deposit = cancelled && d.depositCents > 0 ? ' W sprawie zwrotu zadatku skontaktuj się z salonem.' : '';
+  const outro = cancelled
+    ? `Możesz zarezerwować nowy termin w zakładce „Rezerwacje”.${deposit}`
+    : 'Jeśli nowy termin Ci nie pasuje, zmień go lub anuluj w zakładce „Moje wizyty”.';
+  const rows = visitRows(d);
+  return {
+    to: d.clientEmail,
+    subject: oneLine(`${title}: ${d.service}, ${formatVisitDate(d.startsAt)} ${formatVisitTime(d.startsAt)} – ${d.salonName}`),
+    text: textBlock(intro, rows, outro),
+    html: htmlBlock(title, intro, rows, outro),
+  };
+}
+
 export const isEmail = (value: string | null | undefined): value is string =>
   !!value && value.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);

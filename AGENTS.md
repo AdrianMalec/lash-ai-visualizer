@@ -7,3 +7,5 @@
 - Booking slots follow salon-configured hours in Europe/Warsaw; a shared transaction lock and appointment validation trigger prevent conflicts for both client and salon writes.
 - Online bookings and manual salon appointments share the appointments table; cancellation preserves history and prices are snapshotted at confirmation.
 - Booking confirmation emails are sent only by the `send-booking-confirmation` edge function over SMTP configured by `SMTP_*` env (default: local Mailpit at `inbucket:1025`); `appointments.confirmation_sent_for` makes it send once per start time. A failed email never undoes a booking.
+- When a salon cancels or reschedules a visit from its panel, the client is emailed by the `notify-appointment-change` edge function (owner-only, same SMTP config); after a salon reschedule it sets `confirmation_sent_for` to the new start so no duplicate confirmation goes out.
+- Salon visit statuses are `confirmed`, `completed` (marked by the salon after the visit starts; enables reviews and refill reminders) and `cancelled`; the salon calendar shows confirmed and completed visits.

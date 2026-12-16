@@ -66,3 +66,15 @@ verify_jwt = false
 # Sama sprawdza token (auth.getUser) i właściciela wizyty.
 [functions.send-booking-confirmation]
 verify_jwt = false
+
+# Kalendarz Google/Apple pobiera eksport bez logowania – dostęp chroni losowy token w adresie.
+[functions.calendar-feed]
+verify_jwt = false
+
+# Sama sprawdza token (auth.getUser) i dostęp do kalendarza salonu przez RLS.
+[functions.calendar-sync]
+verify_jwt = false
+
+# Sama sprawdza token (auth.getUser) i czy wywołuje właściciel salonu.
+[functions.notify-appointment-change]
+verify_jwt = false
