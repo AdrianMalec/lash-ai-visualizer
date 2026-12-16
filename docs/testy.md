@@ -18,7 +18,7 @@ Logika w bazie (RPC, triggery, RLS) oraz integracje (Stripe, modele AI) nie są 
 
 ## Zakres
 
-Stan na grudzień 2026: **14 plików, 84 testy**, wszystkie przechodzą.
+Stan na grudzień 2026: **14 plików, 86 testów**, wszystkie przechodzą.
 
 | Plik | Moduł | Co sprawdza |
 |---|---|---|

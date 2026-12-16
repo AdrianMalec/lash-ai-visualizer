@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
-import { eligibleSalons, portfolioPath, rankMatches, type PortfolioCandidate, type PhotoScore } from "./matching.ts";
+import { eligibleSalons, portfolioPath, rankMatches, storageOrigins, type PortfolioCandidate, type PhotoScore } from "./matching.ts";
 import { DEFAULT_MATCH_MODEL, GeminiError, LASH_SIMILARITY_SCHEMA, dataUrlToInline, fetchImageInline, generateJson, type GeminiPart, type InlineImage } from "./gemini.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -61,13 +61,14 @@ Deno.serve(async req => {
       if (!data || data.length < 1000) break;
     }
     if (!photos.length) return json({ matches: [], analyzedPhotos: 0, skippedPhotos: 0, emptyReason: "no_portfolio" });
+    const origins = storageOrigins(url, Deno.env.get("PUBLIC_SUPABASE_URL"));
     const usable: PortfolioCandidate[] = [];
     // Zdjęcia portfolio są pobierane po stronie funkcji i wysyłane do Gemini jako inlineData.
     const images = new Map<string, InlineImage>();
     let skippedPhotos = 0;
     for (const photo of photos) {
       const owner = salons.find(s => s.id === photo.salon_id)?.owner_id;
-      const path = owner ? portfolioPath(photo.url, url, owner) : null;
+      const path = owner ? portfolioPath(photo.url, origins, owner) : null;
       if (!path) { skippedPhotos++; continue; }
       const signed = await db.storage.from("salon-media").createSignedUrl(path, 3600);
       if (signed.error || !signed.data?.signedUrl) { skippedPhotos++; continue; }

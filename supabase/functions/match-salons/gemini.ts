@@ -69,6 +69,8 @@ export function buildGenerateContentBody(parts: GeminiPart[], schema: unknown) {
       responseMimeType: "application/json",
       responseJsonSchema: schema,
       temperature: 0,
+      // Ocena podobieństwa nie wymaga długiego rozumowania; "low" skraca czas odpowiedzi.
+      thinkingConfig: { thinkingLevel: "low" },
     },
   };
 }

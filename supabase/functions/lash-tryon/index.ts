@@ -133,6 +133,12 @@ async function generateWithGoogle(
   );
 
   if (response.status === 429) {
+    const errText = await response.text();
+    console.error("Google AI quota:", errText.slice(0, 500));
+    // Darmowy plan Gemini API ma dla modeli generujących obraz limit 0 – potrzebny jest klucz z włączonymi płatnościami.
+    if (/limit: 0\b/.test(errText)) {
+      return { status: 503, error: `Model ${model} nie jest dostępny dla tego klucza Gemini (limit 0 na darmowym planie). Włącz płatności dla projektu w Google AI Studio.` };
+    }
     return { status: 429, error: "Limit zapytań do Google AI został wyczerpany. Spróbuj ponownie za chwilę lub zmień silnik." };
   }
   if (!response.ok) {

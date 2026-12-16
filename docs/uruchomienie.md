@@ -15,7 +15,7 @@ Projekt nie wymaga żadnej platformy zewnętrznej do działania. Wszystkie eleme
 
 - Node.js 20 lub nowszy oraz npm
 - Docker Desktop (Windows / macOS) albo Docker Engine (Linux) – uruchomiony przed `npm run db:start`
-- Klucz Google AI Studio (Gemini): https://aistudio.google.com/apikey – do wizualizacji i dopasowania salonów
+- Klucz Google AI Studio (Gemini): https://aistudio.google.com/apikey – do wizualizacji i dopasowania salonów. Dopasowanie salonów (`gemini-3.6-flash`) działa na darmowym planie. Modele generujące obraz, których używa wizualizacja (`gemini-3.1-flash-image`, `gemini-3-pro-image`), mają na darmowym planie limit 0 – wizualizacja wymaga włączenia płatności (billing) dla projektu w Google AI Studio
 - Opcjonalnie: konto Stripe w trybie testowym (płatności), klient OAuth Google (logowanie przez Google)
 
 Supabase CLI jest zależnością deweloperską projektu (`supabase` w `package.json`), więc nie trzeba go instalować osobno – skrypty npm i `npx supabase …` używają wersji z `node_modules`.
@@ -82,6 +82,8 @@ Polecenie działa w pierwszym planie i przeładowuje funkcje po zmianie plików 
 | `GEMINI_API_KEY` | `lash-tryon` (edycja zdjęcia), `match-salons` (porównanie z portfolio) |
 | `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_MODEL_PRO`, `GEMINI_MATCH_MODEL` | opcjonalna zmiana modeli (domyślne: `gemini-3.1-flash-image`, `gemini-3-pro-image`, `gemini-3.6-flash`) |
 | `STRIPE_SECRET_KEY` | `create-payment`, `verify-payment`, `create-checkout`, `check-subscription`, `customer-portal` |
+
+Jeśli klucz nie ma dostępu do modelu obrazu (darmowy plan), `lash-tryon` zwraca komunikat „Model … nie jest dostępny dla tego klucza Gemini (limit 0 na darmowym planie)” i oddaje pobrany kredyt wizualizacji.
 
 Funkcje AI wywołują bezpośrednio `https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` z nagłówkiem `x-goog-api-key`. `match-salons` pobiera zdjęcia portfolio z podpisanych adresów Storage i wysyła je do Gemini razem z wizualizacją; odpowiedź jest wymuszana jako JSON zgodny ze schematem i dodatkowo sprawdzana biblioteką zod.
 
