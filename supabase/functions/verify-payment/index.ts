@@ -63,7 +63,7 @@ Deno.serve(async req => {
     const { data: wallet } = order.kind === 'ai_pack'
       ? await db.from('ai_wallets').select('balance').eq('user_id', auth.user.id).maybeSingle()
       : { data: null };
-    return json({ paid: true, kind: order.kind, credits: wallet?.balance, appointmentId, bookingError, simulated: mode === 'mock' });
+    return json({ paid: true, kind: order.kind, credits: wallet?.balance, appointmentId, bookingError, deposit: order.kind === 'deposit' ? order.amount : undefined, simulated: mode === 'mock' });
   } catch (error) {
     console.error('Payment verification failed', error instanceof Error ? error.message : 'unknown');
     return json({ error: 'Nie udało się sprawdzić płatności. Nie ponawiaj zakupu — odśwież ten ekran.' }, 500);

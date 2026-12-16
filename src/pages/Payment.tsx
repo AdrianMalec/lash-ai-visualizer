@@ -4,8 +4,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { functionErrorMessage } from '@/lib/function-errors';
 import { Button } from '@/components/ui/button';
 import { CalendarDays, Check, Loader2, Sparkles, X } from 'lucide-react';
+import { BookingSummary, type BookingSummaryDetails } from '@/components/BookingSummary';
+import { sendBookingConfirmation, type ConfirmationResult } from '@/lib/booking-confirmation';
 
-type Result = { paid: boolean; kind?: 'ai_pack' | 'deposit'; credits?: number; appointmentId?: string | null; bookingError?: string | null; simulated?: boolean; error?: string };
+type Result = { paid: boolean; kind?: 'ai_pack' | 'deposit'; credits?: number; appointmentId?: string | null; bookingError?: string | null; deposit?: number; simulated?: boolean; error?: string };
 
 export default function Payment() {
   const [params] = useSearchParams();
@@ -14,6 +16,27 @@ export default function Payment() {
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [visit, setVisit] = useState<BookingSummaryDetails | null>(null);
+  const [email, setEmail] = useState<ConfirmationResult | null>(null);
+  const appointmentId = result?.paid && result.kind === 'deposit' && !result.bookingError ? result.appointmentId : null;
+  const deposit = result?.deposit;
+
+  // Po opłaceniu zadatku: szczegóły wizyty do podsumowania i e-mail z potwierdzeniem (wysyłany raz na termin).
+  useEffect(() => {
+    if (!appointmentId) return;
+    let active = true;
+    (async () => {
+      const { data } = await supabase.rpc('my_appointments');
+      const found = (data ?? []).find(a => a.id === appointmentId);
+      if (!active || !found) return;
+      const { data: salon } = await supabase.from('salons').select('address').eq('id', found.salon_id).maybeSingle();
+      if (!active) return;
+      setVisit({ title: 'Wizyta potwierdzona', salonName: found.salon_name, salonCity: found.city, salonAddress: salon?.address ?? '', service: found.service, employee: found.employee_name, startsAt: found.starts_at, durationMin: found.duration_min, price: found.price, depositCents: deposit ?? 0 });
+    })();
+    sendBookingConfirmation(appointmentId).then(r => active && setEmail(r));
+    return () => { active = false; };
+  }, [appointmentId, deposit]);
+
 
   useEffect(() => {
     if (!sessionId) return;
@@ -40,5 +63,6 @@ export default function Payment() {
   if (!result.paid) return shell(<><h1 className="font-display text-4xl">Płatność w toku</h1><p className="text-muted-foreground">Stripe jeszcze jej nie potwierdził. Odśwież za chwilę — nie płać ponownie.</p><Button onClick={() => setAttempt(0)}>Odśwież</Button></>);
   if (result.kind === 'ai_pack') return shell(<><Sparkles className="mx-auto text-primary" size={40} /><h1 className="font-display text-4xl">Pakiet dodany</h1><p>Masz teraz {result.credits ?? 'nowe'} wizualizacji do wykorzystania.</p><Button asChild><Link to="/#scanner">Wróć do skanera</Link></Button></>);
   if (result.bookingError) return shell(<><h1 className="font-display text-4xl">Zadatek opłacony</h1><p className="text-destructive">{result.bookingError}</p><p className="text-sm text-muted-foreground">Płatność jest zapisana. Skontaktuj się z salonem, aby ustalić termin lub zwrot.</p><Button asChild><Link to="/bookings?view=mine">Moje wizyty</Link></Button></>);
+  if (visit) return <main className="min-h-screen bg-background flex items-center justify-center px-6 py-10"><div className="max-w-xl w-full border border-border bg-card p-8 md:p-10 space-y-5"><BookingSummary details={visit} email={email} />{result.simulated && <p className="text-xs text-muted-foreground">Płatność symulowana (tryb testowy) – nic nie zostało pobrane.</p>}</div></main>;
   return shell(<><Check className="mx-auto text-primary" size={40} /><h1 className="font-display text-4xl">Wizyta potwierdzona</h1><p className="text-muted-foreground">Zadatek został opłacony, a termin zarezerwowany w kalendarzu salonu.</p><Button asChild><Link to="/bookings?view=mine"><CalendarDays /> Moje wizyty</Link></Button></>);
 }

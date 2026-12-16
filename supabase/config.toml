@@ -20,6 +20,14 @@ client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
 secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
 redirect_uri = "http://127.0.0.1:54321/auth/v1/callback"
 
+# Mailpit: podgląd e-maili (http://127.0.0.1:54324). Funkcja send-booking-confirmation wysyła do niego
+# potwierdzenia wizyt po sieci Dockera (inbucket:1025). Port SMTP 54325 jest dodatkowo wystawiony na komputer,
+# gdyby trzeba było wysłać maila spoza Dockera (SMTP_HOST=host.docker.internal, SMTP_PORT=54325).
+[local_smtp]
+enabled = true
+port = 54324
+smtp_port = 54325
+
 [storage.buckets.salon-media]
 # Zdjęcia portfolio i pracowników; polityki dostępu tworzy migracja 0002.
 public = true
@@ -53,4 +61,8 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.customer-portal]
+verify_jwt = false
+
+# Sama sprawdza token (auth.getUser) i właściciela wizyty.
+[functions.send-booking-confirmation]
 verify_jwt = false

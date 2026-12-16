@@ -6,3 +6,4 @@
 - Client bookings use security-definer RPCs with explicit authentication and ownership checks; availability exposes only free slots, not other clients' details.
 - Booking slots follow salon-configured hours in Europe/Warsaw; a shared transaction lock and appointment validation trigger prevent conflicts for both client and salon writes.
 - Online bookings and manual salon appointments share the appointments table; cancellation preserves history and prices are snapshotted at confirmation.
+- Booking confirmation emails are sent only by the `send-booking-confirmation` edge function over SMTP configured by `SMTP_*` env (default: local Mailpit at `inbucket:1025`); `appointments.confirmation_sent_for` makes it send once per start time. A failed email never undoes a booking.
