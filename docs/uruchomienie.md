@@ -65,8 +65,10 @@ npm run db:seed       # = node scripts/seed-salons.mjs
 Skrypt korzysta z kluczy z `npx supabase status`, więc wystarczy działający `npm run db:start` i wgrane migracje. Można go uruchamiać wielokrotnie – nie tworzy duplikatów i przywraca hasła testowe. Zakłada:
 
 - 6 stylizacji w słowniku `lash_styles` (classic, volume, cateye, doll, fox, wet) – potrzebne do trybu „Gotowe stylizacje”,
-- 4 zaakceptowane salony z potwierdzonym e-mailem, aktywnym abonamentem, okładką, portfolio (zdjęcia w `salon-media`, więc działa dopasowanie salonów), 5 usługami z cenami, zespołem i godzinami rezerwacji (pon–pt 9–18, sob 10–15),
+- 8 zaakceptowanych salonów w różnych miastach, z potwierdzonym e-mailem, aktywnym abonamentem, okładką, 4–5 zdjęciami portfolio (w `salon-media`, więc działa dopasowanie salonów), ofertą 5–7 usług z cenami, zespołem i godzinami rezerwacji (pon–pt 9–18, sob 10–15),
 - konto klientki z 20 wizualizacjami.
+
+Salony są widoczne na stronie głównej w sekcji „Salony” (także przed zatwierdzeniem wizualizacji), w `/bookings` i na wizytówkach `/salon/<id>`. Zdjęcia do seeda są w `scripts/seed-assets` – to warianty (odbicia, kadry, tonacja) zdjęć z `src/assets`, a nie prawdziwe realizacje. Ponowne uruchomienie podmienia zdjęcia i usługi z seeda, a zostawia to, co salon dodał ręcznie w panelu.
 
 | Konto | E-mail | Hasło |
 |---|---|---|
@@ -74,6 +76,10 @@ Skrypt korzysta z kluczy z `npx supabase status`, więc wystarczy działający `
 | Rzęsowa Pracownia (Kraków) | `rzesowa.krakow@example.com` | `SalonTest123!` |
 | Lash Atelier Gdańsk (Gdańsk, zadatek 20%) | `atelier.gdansk@example.com` | `SalonTest123!` |
 | Volume Bar Wrocław (Wrocław) | `volumebar.wroclaw@example.com` | `SalonTest123!` |
+| Lash & Brow Poznań (Poznań) | `beauty.poznan@example.com` | `SalonTest123!` |
+| Fox Eye Studio (Łódź) | `foxeye.lodz@example.com` | `SalonTest123!` |
+| Wet Look Lounge (Katowice) | `wetlook.katowice@example.com` | `SalonTest123!` |
+| Doll House Lashes (Szczecin) | `dollhouse.szczecin@example.com` | `SalonTest123!` |
 | Klientka testowa | `klientka@example.com` | `KlientkaTest123!` |
 
 To wyłącznie dane testowe do lokalnej bazy – nie uruchamiaj skryptu na produkcji. Dla innej bazy ustaw `SUPABASE_URL` i `SUPABASE_SERVICE_ROLE_KEY`.
