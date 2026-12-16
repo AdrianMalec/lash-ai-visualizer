@@ -77,11 +77,11 @@ Deno.serve(async req => {
     if (orderError || !order) throw new Error('Nie udało się przygotować zamówienia');
 
     if (mode === 'mock') {
-      // Symulacja: brak bramki płatniczej, strona /payment od razu potwierdza zamówienie w verify-payment.
+      // Symulacja: symulowana bramka /mock-checkout, po „zapłacie” wraca na /payment, gdzie verify-payment potwierdza zamówienie.
       const sessionId = mockSessionId(order.id);
       const { error: mockError } = await db.from('payment_orders').update({ stripe_session_id: sessionId }).eq('id', order.id);
       if (mockError) throw new Error('Nie udało się przygotować płatności');
-      return json({ url: `${origin}/payment?session_id=${sessionId}` });
+      return json({ url: `${origin}/mock-checkout?session_id=${sessionId}` });
     }
 
     const stripe = new Stripe(stripeKey!, { apiVersion: STRIPE_API_VERSION });

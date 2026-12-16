@@ -2,7 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { functionErrorMessage } from '@/lib/function-errors';
 
 export const AI_PACK = { credits: 10, label: '10 wizualizacji AI', price: '5 zł' };
-export const SALON_PLAN = { price: '99 zł / miesiąc', trialDays: 14 };
+export const SALON_PLAN = { price: '99 zł / miesiąc', amountCents: 9900, trialDays: 14 };
 
 /** Deposit in grosze; 0 when the salon does not require one. Matches the create-payment function. */
 export const depositAmount = (priceCents: number, percent: number) =>
