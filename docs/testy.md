@@ -12,7 +12,7 @@ Konfiguracja: `vitest.config.ts` (środowisko `jsdom`, alias `@` → `src`, setu
 
 ## Strategia
 
-Najważniejsze reguły biznesowe i zabezpieczenia są wydzielone do czystych funkcji (bez sieci i bazy), dzięki czemu można je testować jednostkowo. Testy funkcji serwerowych importują te same moduły, które działają w Deno (`matching.ts`, `ical.ts`, `nip.ts`, `payment-config.ts`), więc testowany jest kod faktycznie wdrażany.
+Najważniejsze reguły biznesowe i zabezpieczenia są wydzielone do czystych funkcji (bez sieci i bazy), dzięki czemu można je testować jednostkowo. Testy funkcji serwerowych importują te same moduły, które działają w Deno (`matching.ts`, `ical.ts`, `nip.ts`, `payment-config.ts`, `payments-mode.ts`), więc testowany jest kod faktycznie wdrażany.
 
 Logika w bazie (RPC, triggery, RLS) oraz integracje (Stripe, modele AI) nie są objęte testami automatycznymi – sprawdzano je ręcznie w działającej aplikacji.
 
@@ -25,6 +25,7 @@ Stan na grudzień 2026: **14 plików, 86 testów**, wszystkie przechodzą.
 | `booking.test.ts`, `booking-extra.test.ts` | `src/lib/booking.ts` | Walidacja imienia i telefonu (granice 2/100 znaków, 9–15 cyfr), kto i kiedy może zmienić wizytę, daty w strefie Europe/Warsaw (przejście przez północ UTC, czas letni, sylwester), opis stylizacji dla rezerwacji, limit 500 znaków. |
 | `crm.test.ts`, `crm-extra.test.ts` | `src/lib/crm.ts` | Opinie tylko po zrealizowanej wizycie, termin uzupełnienia +21 dni (przez koniec roku i zmianę czasu), mapa rzęs 4–20 mm (granice, ułamki, NaN), walidacja e-maila. |
 | `payments.test.ts`, `payments-extra.test.ts` | `src/lib/payments.ts`, `_shared/payment-config.ts` | Kwota zaliczki (procent, zaokrąglenie, limit 100%, wartości ujemne), odczyt ceny z tekstu, formatowanie PLN, zgodność cennika pakietu AI między frontendem a serwerem. |
+| `payments-mode.test.ts` | `_shared/payments-mode.ts`, `_shared/payment-config.ts` | Wybór trybu `PAYMENTS_MODE` (domyślnie symulacja, odrzucanie literówek), rozdzielenie symulowanych i prawdziwych sesji płatności, status symulowanego abonamentu (aktywny, okres próbny, wygasły, anulowany), ceny przekazywane do Stripe Checkout i zgodność ceny abonamentu z frontendem. |
 | `salon-matching.test.ts`, `salon-matching-extra.test.ts` | `match-salons/matching.ts` | Brak symulowanych wyników, tylko zaakceptowane salony, próg 70/100, maks. 3 salony, deterministyczny remis, bezpieczeństwo ścieżek portfolio (inny właściciel, inny bucket, zakodowane `..`). |
 | `calendar.test.ts`, `calendar-extra.test.ts` | `calendar-sync/ical.ts` | Parsowanie ICS: strefy czasowe, wydarzenia całodniowe, brak DTEND, zawijanie linii, EXDATE, UNTIL, COUNT, BYDAY, INTERVAL, odrzucanie odwołanych/wolnych/błędnych wydarzeń, horyzont czasowy; lista dozwolonych adresów kalendarzy (ochrona przed SSRF). |
 | `nip.test.ts` | `verify-nip/nip.ts` | Suma kontrolna NIP, format, przypadek reszty 10. |

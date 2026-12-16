@@ -16,7 +16,7 @@ Projekt nie wymaga żadnej platformy zewnętrznej do działania. Wszystkie eleme
 - Node.js 20 lub nowszy oraz npm
 - Docker Desktop (Windows / macOS) albo Docker Engine (Linux) – uruchomiony przed `npm run db:start`
 - Klucz Google AI Studio (Gemini): https://aistudio.google.com/apikey – do wizualizacji i dopasowania salonów. Dopasowanie salonów (`gemini-3.6-flash`) działa na darmowym planie. Modele generujące obraz, których używa wizualizacja (`gemini-3.1-flash-image`, `gemini-3-pro-image`), mają na darmowym planie limit 0 – wizualizacja wymaga włączenia płatności (billing) dla projektu w Google AI Studio
-- Opcjonalnie: konto Stripe w trybie testowym (płatności), klient OAuth Google (logowanie przez Google)
+- Opcjonalnie: konto Stripe w trybie testowym (płatności przez Stripe zamiast symulacji – rozdział 5), klient OAuth Google (logowanie przez Google)
 
 Supabase CLI jest zależnością deweloperską projektu (`supabase` w `package.json`), więc nie trzeba go instalować osobno – skrypty npm i `npx supabase …` używają wersji z `node_modules`.
 
@@ -78,7 +78,7 @@ Po nadaniu roli wyloguj się i zaloguj ponownie – panel administratora jest po
 
 ```bash
 cp supabase/functions/.env.example supabase/functions/.env
-# uzupełnij GEMINI_API_KEY (i opcjonalnie STRIPE_SECRET_KEY)
+# uzupełnij GEMINI_API_KEY (płatności domyślnie działają jako symulacja, PAYMENTS_MODE=mock)
 npm run functions:serve   # = supabase functions serve --env-file supabase/functions/.env
 ```
 
@@ -89,15 +89,58 @@ Polecenie działa w pierwszym planie i przeładowuje funkcje po zmianie plików 
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | wszystkie funkcje (Supabase CLI ustawia je automatycznie) |
 | `GEMINI_API_KEY` | `lash-tryon` (edycja zdjęcia), `match-salons` (porównanie z portfolio) |
 | `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_MODEL_PRO`, `GEMINI_MATCH_MODEL` | opcjonalna zmiana modeli (domyślne: `gemini-3.1-flash-image`, `gemini-3-pro-image`, `gemini-3.6-flash`) |
-| `STRIPE_SECRET_KEY` | `create-payment`, `verify-payment`, `create-checkout`, `check-subscription`, `customer-portal` |
+| `PAYMENTS_MODE` | `mock` (domyślnie) albo `stripe` – patrz rozdział 5; używany przez `create-payment`, `verify-payment`, `create-checkout`, `check-subscription`, `customer-portal` |
+| `STRIPE_SECRET_KEY` | te same funkcje, tylko przy `PAYMENTS_MODE=stripe` |
 
 Jeśli klucz nie ma dostępu do modelu obrazu (darmowy plan), `lash-tryon` zwraca komunikat „Model … nie jest dostępny dla tego klucza Gemini (limit 0 na darmowym planie)” i oddaje pobrany kredyt wizualizacji.
 
 Funkcje AI wywołują bezpośrednio `https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` z nagłówkiem `x-goog-api-key`. `match-salons` pobiera zdjęcia portfolio z podpisanych adresów Storage i wysyła je do Gemini razem z wizualizacją; odpowiedź jest wymuszana jako JSON zgodny ze schematem i dodatkowo sprawdzana biblioteką zod.
 
-Identyfikatory produktów i cen Stripe są w `supabase/functions/_shared/payment-config.ts` – przy własnym koncie Stripe trzeba je podmienić.
+## 5. Płatności: symulacja albo Stripe w trybie testowym
 
-## 5. Frontend
+Tryb płatności wybiera zmienna `PAYMENTS_MODE` w `supabase/functions/.env`. Po jej zmianie trzeba zatrzymać (Ctrl+C) i ponownie uruchomić `npm run functions:serve`, bo plik `.env` jest czytany przy starcie.
+
+| | `PAYMENTS_MODE=mock` (domyślnie) | `PAYMENTS_MODE=stripe` |
+|---|---|---|
+| Konto zewnętrzne | niepotrzebne | darmowe konto Stripe, klucz testowy `sk_test_…` |
+| Co widzi użytkownik | po kliknięciu „Zapłać” od razu ekran potwierdzenia z dopiskiem „Płatność symulowana” | formularz Stripe Checkout, płatność kartą testową |
+| Zadatek za wizytę, pakiet AI | zamówienie w `payment_orders` od razu oznaczone jako opłacone, wizyta lub kredyty dodane tak jak po prawdziwej płatności | jak obok, po potwierdzeniu płatności przez Stripe |
+| Abonament salonu | „Wykup abonament” od razu ustawia status „Aktywny” na 30 dni; przycisk „Anuluj abonament (symulacja)” go anuluje | Checkout w trybie subskrypcji z okresem próbnym; „Zarządzaj abonamentem” otwiera portal klienta Stripe |
+
+Pusta lub brakująca zmienna oznacza `mock`. Literówka (np. `strpie`) jest błędem, a nie cichym przełączeniem trybu. Symulowane płatności mają identyfikator `cs_mock_…`; w trybie `stripe` funkcja `verify-payment` ich nie przyjmuje, a w trybie `mock` nie uznaje prawdziwych sesji Stripe za opłacone.
+
+### Stripe w trybie testowym krok po kroku
+
+1. Załóż darmowe konto na https://dashboard.stripe.com/register (nie trzeba podawać danych firmy ani konta bankowego, żeby korzystać z trybu testowego).
+2. W panelu Stripe upewnij się, że włączony jest **Test mode** (przełącznik albo baner „Test mode” / „Sandbox” u góry).
+3. Wejdź w **Developers → API keys** (https://dashboard.stripe.com/test/apikeys) i skopiuj **Secret key** zaczynający się od `sk_test_`.
+4. W `supabase/functions/.env` ustaw:
+
+   ```bash
+   PAYMENTS_MODE=stripe
+   STRIPE_SECRET_KEY=sk_test_...
+   ```
+
+5. Uruchom ponownie `npm run functions:serve`.
+6. Opcjonalnie, dla przycisku „Zarządzaj abonamentem”: w panelu Stripe **Settings → Billing → Customer portal** (https://dashboard.stripe.com/test/settings/billing/portal) kliknij **Activate test link** / zapisz ustawienia. Bez tego portal klienta zwróci błąd.
+
+Produktów ani cen nie trzeba zakładać w panelu Stripe: funkcje przekazują kwotę i nazwę bezpośrednio przy tworzeniu sesji Checkout (`price_data` w `supabase/functions/_shared/payment-config.ts`), więc działa to z każdym kontem.
+
+### Karty testowe
+
+Na stronie Stripe Checkout wpisz dowolny e-mail, imię i nazwisko oraz:
+
+| Numer karty | Wynik |
+|---|---|
+| `4242 4242 4242 4242` | płatność udana |
+| `4000 0025 0000 3155` | wymaga potwierdzenia 3D Secure (w oknie testowym kliknij „Complete”) |
+| `4000 0000 0000 9995` | odmowa – brak środków |
+
+Data ważności: dowolna przyszła (np. `12/34`), CVC: dowolne 3 cyfry (np. `123`), kod pocztowy: dowolny. Pełna lista: https://docs.stripe.com/testing.
+
+Po płatności Stripe wraca na `http://localhost:8080/payment?session_id=…` (zadatek, pakiet AI) albo `/salon?subscription=success` (abonament), gdzie aplikacja sprawdza płatność. Wpłaty widać w panelu Stripe w **Payments** i **Customers** (w trybie testowym). Klucz `sk_test_…` nigdy nie pobiera prawdziwych pieniędzy.
+
+## 6. Frontend
 
 ```bash
 cp .env.example .env
@@ -113,7 +156,7 @@ npm run dev          # http://localhost:8080
 
 Plik `.env` jest w `.gitignore` i nie powinien trafiać do repozytorium.
 
-## 6. Rejestracja i logowanie salonów
+## 7. Rejestracja i logowanie salonów
 
 Działają lokalnie tak samo jak wcześniej. Potrzebne są uruchomione: `npm run db:start`, `npm run functions:serve` i `npm run dev`.
 
@@ -132,7 +175,7 @@ select company_name, coalesce(city, ''), 5, '{}', id from public.profiles where 
 
 Konto salonu zakłada się formularzem z NIP-em. Przycisk „Kontynuuj z Google” przy pierwszym logowaniu tworzy konto klientki, tak jak wcześniej (Google nie przekazuje danych firmy). Salon zarejestrowany formularzem może potem logować się przez Google, jeśli konto Google ma ten sam adres e-mail – Supabase łączy wtedy oba sposoby logowania w jedno konto.
 
-## 7. Logowanie przez Google
+## 8. Logowanie przez Google
 
 Logowanie przez Google obsługuje bezpośrednio Supabase Auth (`supabase.auth.signInWithOAuth`). Dostawca jest włączony w `supabase/config.toml` (`[auth.external.google]`), a dane klienta OAuth czyta ze zmiennych środowiskowych. Bez nich Supabase uruchamia się normalnie, ale przycisk Google zwróci błąd od Google.
 
@@ -165,7 +208,7 @@ Przy wdrożeniu do chmury ten sam klient OAuth dostaje dodatkowy redirect URI `h
 
 Przycisk „Kontynuuj z Apple” wymaga płatnego konta Apple Developer i adresu HTTPS, więc lokalnie nie jest skonfigurowany i zwraca błąd „provider is not enabled”. W chmurze konfiguruje się go w Supabase → Authentication → Providers → Apple.
 
-## 8. Build produkcyjny i wdrożenie do chmury
+## 9. Build produkcyjny i wdrożenie do chmury
 
 ```bash
 npm run build      # wynik w dist/
@@ -181,7 +224,7 @@ npx supabase login
 npx supabase link --project-ref <project-id>
 DATABASE_URL="<connection string z Project Settings → Database>" npm run db:migrate
 npx supabase functions deploy
-npx supabase secrets set GEMINI_API_KEY=... STRIPE_SECRET_KEY=...
+npx supabase secrets set GEMINI_API_KEY=... PAYMENTS_MODE=stripe STRIPE_SECRET_KEY=...
 ```
 
 Bucket `salon-media` w chmurze tworzy się w Storage ręcznie (publiczny odczyt) albo przez `npx supabase seed buckets --remote` (na podstawie `config.toml`).

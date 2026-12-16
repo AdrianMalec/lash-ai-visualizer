@@ -2,7 +2,8 @@ import Stripe from 'https://esm.sh/stripe@18.5.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3.25.76';
-import { AI_PACK_AMOUNT, AI_PACK_CREDITS, AI_PACK_PRICE_ID, DEPOSIT_PRODUCT_ID, STRIPE_API_VERSION } from '../_shared/payment-config.ts';
+import { AI_PACK_AMOUNT, AI_PACK_CREDITS, CURRENCY, STRIPE_API_VERSION, aiPackPriceData, depositPriceData } from '../_shared/payment-config.ts';
+import { mockSessionId, resolvePaymentsMode } from '../_shared/payments-mode.ts';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -28,8 +29,9 @@ Deno.serve(async req => {
     if (!token) return json({ error: 'Zaloguj się przed płatnością' }, 401);
     const url = Deno.env.get('SUPABASE_URL');
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const mode = resolvePaymentsMode(Deno.env.get('PAYMENTS_MODE'));
     const stripeKey = Deno.env.get('STRIPE_SECRET_KEY');
-    if (!url || !serviceKey || !stripeKey) return json({ error: 'Płatności są chwilowo niedostępne' }, 500);
+    if (!url || !serviceKey || (mode === 'stripe' && !stripeKey)) return json({ error: 'Płatności są chwilowo niedostępne' }, 500);
     const db = createClient(url, serviceKey, { auth: { persistSession: false } });
     const { data: auth, error: authError } = await db.auth.getUser(token);
     if (authError || !auth.user?.email) return json({ error: 'Zaloguj się przed płatnością' }, 401);
@@ -38,16 +40,12 @@ Deno.serve(async req => {
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return json({ error: 'Sprawdź dane płatności i rezerwacji' }, 400);
     const input = parsed.data;
-    const stripe = new Stripe(stripeKey, { apiVersion: STRIPE_API_VERSION });
-    const customers = await stripe.customers.list({ email: auth.user.email, limit: 1 });
-    const customerId = customers.data[0]?.id;
     const originHeader = req.headers.get('origin') ?? '';
     const origin = /^https?:\/\//.test(originHeader) ? originHeader : 'http://localhost:8080';
 
     let amount = AI_PACK_AMOUNT;
     let salonId: string | null = null;
     let booking: Record<string, unknown> | null = null;
-    let priceId = AI_PACK_PRICE_ID;
     if (input.kind === 'deposit') {
       if (!Number.isFinite(Date.parse(input.start))) return json({ error: 'Nieprawidłowy termin rezerwacji' }, 400);
       const [{ data: service, error: serviceError }, { data: salon, error: salonError }] = await Promise.all([
@@ -70,18 +68,28 @@ Deno.serve(async req => {
       }
       salonId = input.salon;
       booking = { service: input.service, employee: input.employee, start: input.start, name: input.name, phone: input.phone, notes: input.notes };
-      const depositPrice = await stripe.prices.create({ product: DEPOSIT_PRODUCT_ID, unit_amount: amount, currency: 'pln' });
-      priceId = depositPrice.id;
     }
 
     const { data: order, error: orderError } = await db.from('payment_orders').insert({
-      user_id: auth.user.id, kind: input.kind, amount, currency: 'pln',
+      user_id: auth.user.id, kind: input.kind, amount, currency: CURRENCY,
       credits: input.kind === 'ai_pack' ? AI_PACK_CREDITS : 0, salon_id: salonId, booking,
     }).select('id').single();
     if (orderError || !order) throw new Error('Nie udało się przygotować zamówienia');
+
+    if (mode === 'mock') {
+      // Symulacja: brak bramki płatniczej, strona /payment od razu potwierdza zamówienie w verify-payment.
+      const sessionId = mockSessionId(order.id);
+      const { error: mockError } = await db.from('payment_orders').update({ stripe_session_id: sessionId }).eq('id', order.id);
+      if (mockError) throw new Error('Nie udało się przygotować płatności');
+      return json({ url: `${origin}/payment?session_id=${sessionId}` });
+    }
+
+    const stripe = new Stripe(stripeKey!, { apiVersion: STRIPE_API_VERSION });
+    const customers = await stripe.customers.list({ email: auth.user.email, limit: 1 });
+    const customerId = customers.data[0]?.id;
     const session = await stripe.checkout.sessions.create({
       mode: 'payment', customer: customerId, customer_email: customerId ? undefined : auth.user.email,
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: [{ price_data: input.kind === 'deposit' ? depositPriceData(amount) : aiPackPriceData(), quantity: 1 }],
       client_reference_id: order.id, metadata: { order_id: order.id, kind: input.kind },
       payment_intent_data: { metadata: { order_id: order.id, kind: input.kind } },
       success_url: `${origin}/payment?session_id={CHECKOUT_SESSION_ID}`,
