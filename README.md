@@ -77,6 +77,8 @@ docs/               dokumentacja projektowa
 - [Przypadki użycia](docs/przypadki-uzycia.md)
 - [Architektura systemu](docs/architektura.md)
 - [Model danych (ERD)](docs/baza-danych.md)
+- [Bezpieczeństwo](docs/bezpieczenstwo.md)
 - [Testy](docs/testy.md)
 - [Uruchomienie i wdrożenie](docs/uruchomienie.md)
 - [Narzędzia AI użyte przy tworzeniu projektu](docs/narzedzia-ai.md)
+- [Plan pracy inżynierskiej (materiał do rozdziałów)](docs/plan-pracy.md)
