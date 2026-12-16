@@ -54,7 +54,7 @@ npm run build     # build produkcyjny do dist/
 npm run db:stop   # zatrzymanie lokalnego Supabase
 ```
 
-Szczegóły (pierwszy administrator, e-maile w Mailpit, logowanie Google, Stripe, wdrożenie do chmury) są w [docs/uruchomienie.md](docs/uruchomienie.md).
+Szczegóły (pierwszy administrator, rejestracja salonów, e-maile w Mailpit, logowanie przez Google z instrukcją klienta OAuth, Stripe, wdrożenie do chmury) są w [docs/uruchomienie.md](docs/uruchomienie.md).
 
 ## Struktura repozytorium
 

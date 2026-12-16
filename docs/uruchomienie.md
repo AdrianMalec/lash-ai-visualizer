@@ -103,17 +103,59 @@ npm run dev          # http://localhost:8080
 
 Plik `.env` jest w `.gitignore` i nie powinien trafiać do repozytorium.
 
-## 6. Logowanie przez Google / Apple (opcjonalnie)
+## 6. Rejestracja i logowanie salonów
 
-Przyciski „Kontynuuj z Google / Apple” korzystają bezpośrednio z Supabase Auth (`supabase.auth.signInWithOAuth`). Lokalnie logowanie przez Google wymaga:
+Działają lokalnie tak samo jak wcześniej. Potrzebne są uruchomione: `npm run db:start`, `npm run functions:serve` i `npm run dev`.
 
-1. Klienta OAuth w Google Cloud Console z adresem przekierowania `http://127.0.0.1:54321/auth/v1/callback`.
-2. `cp supabase/.env.example supabase/.env` i wpisania identyfikatora oraz sekretu klienta.
-3. Ustawienia `enabled = true` w sekcji `[auth.external.google]` w `supabase/config.toml` i ponownego `npm run db:stop && npm run db:start`.
+1. Na stronie logowania wybierz „Zarejestruj salon (wymagany NIP)”, wpisz e-mail, hasło i NIP, kliknij „Sprawdź”. Funkcja `verify-nip` sprawdza NIP w wykazie podatników VAT Ministerstwa Finansów (`wl-api.mf.gov.pl`), więc komputer musi mieć dostęp do internetu, a `functions:serve` musi działać. Nazwa firmy uzupełnia się z rejestru.
+2. Po kliknięciu „Zarejestruj salon” Supabase wysyła e-mail z potwierdzeniem. Lokalnie trafia on do Mailpit (http://127.0.0.1:54324): otwórz wiadomość i kliknij link.
+3. Administrator akceptuje konto w panelu `/admin` (funkcja `admin-users`). Przy akceptacji konta salonu tworzy się wpis w tabeli `salons` powiązany z właścicielem. Pierwszego administratora nadaje się SQL-em (rozdział 3).
+4. Salon loguje się e-mailem i hasłem albo przez Google i ma dostęp do panelu `/salon`.
 
-Apple konfiguruje się analogicznie (`[auth.external.apple]`). Bez tej konfiguracji działa logowanie e-mailem i hasłem.
+Bez panelu administratora salon można zaakceptować SQL-em (to samo robi funkcja `admin-users`):
 
-## 7. Build produkcyjny i wdrożenie do chmury
+```sql
+update public.profiles set status = 'approved' where email = '<e-mail salonu>';
+insert into public.salons (name, city, rating, portfolio, owner_id)
+select company_name, coalesce(city, ''), 5, '{}', id from public.profiles where email = '<e-mail salonu>';
+```
+
+Konto salonu zakłada się formularzem z NIP-em. Przycisk „Kontynuuj z Google” przy pierwszym logowaniu tworzy konto klientki, tak jak wcześniej (Google nie przekazuje danych firmy). Salon zarejestrowany formularzem może potem logować się przez Google, jeśli konto Google ma ten sam adres e-mail – Supabase łączy wtedy oba sposoby logowania w jedno konto.
+
+## 7. Logowanie przez Google
+
+Logowanie przez Google obsługuje bezpośrednio Supabase Auth (`supabase.auth.signInWithOAuth`). Dostawca jest włączony w `supabase/config.toml` (`[auth.external.google]`), a dane klienta OAuth czyta ze zmiennych środowiskowych. Bez nich Supabase uruchamia się normalnie, ale przycisk Google zwróci błąd od Google.
+
+### Klient OAuth w Google Cloud
+
+1. Wejdź na https://console.cloud.google.com/ i utwórz projekt (np. „Lashique local”) albo wybierz istniejący.
+2. **APIs & Services → OAuth consent screen** (w nowym interfejsie: **Google Auth Platform → Branding / Audience**):
+   - typ użytkowników **External**, nazwa aplikacji, e-mail kontaktowy,
+   - zakresy: `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` (podstawowe, nie wymagają weryfikacji przez Google),
+   - dopóki aplikacja jest w trybie **Testing**, dodaj w **Test users** adresy Google, którymi będziesz się logować.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID** (w nowym interfejsie: **Google Auth Platform → Clients → Create client**):
+   - Application type: **Web application**,
+   - **Authorized JavaScript origins**: `http://localhost:8080` i `http://127.0.0.1:8080`,
+   - **Authorized redirect URIs**: `http://127.0.0.1:54321/auth/v1/callback` (adres lokalnego Supabase, nie frontendu).
+4. Skopiuj **Client ID** i **Client secret**.
+
+### Konfiguracja lokalna
+
+```bash
+cp supabase/.env.example supabase/.env
+# wpisz SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID i SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET
+npm run db:stop && npm run db:start    # Supabase CLI czyta supabase/.env przy starcie
+```
+
+Po zalogowaniu Google przekierowuje do `http://127.0.0.1:54321/auth/v1/callback`, a Supabase z powrotem do `http://localhost:8080/auth` (adres jest na liście `additional_redirect_urls` w `config.toml`), skąd aplikacja przenosi zalogowaną osobę dalej.
+
+Przy wdrożeniu do chmury ten sam klient OAuth dostaje dodatkowy redirect URI `https://<project-id>.supabase.co/auth/v1/callback`, a identyfikator i sekret wpisuje się w Supabase → Authentication → Sign In / Providers → Google.
+
+### Apple
+
+Przycisk „Kontynuuj z Apple” wymaga płatnego konta Apple Developer i adresu HTTPS, więc lokalnie nie jest skonfigurowany i zwraca błąd „provider is not enabled”. W chmurze konfiguruje się go w Supabase → Authentication → Providers → Apple.
+
+## 8. Build produkcyjny i wdrożenie do chmury
 
 ```bash
 npm run build      # wynik w dist/

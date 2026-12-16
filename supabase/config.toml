@@ -11,13 +11,14 @@ additional_redirect_urls = ["http://localhost:8080/auth", "http://127.0.0.1:8080
 # Lokalnie e-maile nie wychodzą na zewnątrz – podgląd w Mailpit (http://127.0.0.1:54324).
 enable_confirmations = true
 
-# Logowanie przez Google działa lokalnie po uzupełnieniu kluczy OAuth
-# w pliku supabase/.env (patrz docs/uruchomienie.md).
+# Logowanie przez Google. Identyfikator i sekret klienta OAuth wpisz do pliku
+# supabase/.env (wzór: supabase/.env.example); instrukcja w docs/uruchomienie.md.
+# Adres przekierowania do dodania w Google Cloud: http://127.0.0.1:54321/auth/v1/callback
 [auth.external.google]
-enabled = false
+enabled = true
 client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
 secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
-skip_nonce_check = true
+redirect_uri = "http://127.0.0.1:54321/auth/v1/callback"
 
 [storage.buckets.salon-media]
 # Zdjęcia portfolio i pracowników; polityki dostępu tworzy migracja 0002.
