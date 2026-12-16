@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validNip } from '../../supabase/functions/verify-nip/nip';
+import { nipVerifyMode, parseRegistryResponse, registryUnavailable, validNip } from '../../supabase/functions/verify-nip/nip';
 
 describe('walidacja NIP (suma kontrolna)', () => {
   it('akceptuje NIP z poprawną cyfrą kontrolną', () => {
@@ -25,5 +25,31 @@ describe('walidacja NIP (suma kontrolna)', () => {
     // suma ważona 9 cyfr = 10 (mod 11), więc żadna cyfra kontrolna nie pasuje
     expect(validNip('0000000020')).toBe(false);
     expect(validNip('0000000025')).toBe(false);
+  });
+});
+
+describe('tryb sprawdzania NIP i odpowiedzi wykazu MF', () => {
+  it('domyślnie auto, nieznane wartości też auto', () => {
+    expect(nipVerifyMode(undefined)).toBe('auto');
+    expect(nipVerifyMode('cokolwiek')).toBe('auto');
+    expect(nipVerifyMode('offline')).toBe('offline');
+    expect(nipVerifyMode('registry')).toBe('registry');
+  });
+
+  it('gdy wykaz nie odpowiada: auto przepuszcza po sumie kontrolnej, registry blokuje', () => {
+    expect(registryUnavailable('auto')).toEqual({ exists: true, source: 'checksum' });
+    expect(registryUnavailable('registry').exists).toBe(false);
+  });
+
+  it('odczytuje firmę z odpowiedzi wykazu', () => {
+    const r = parseRegistryResponse(200, { result: { subject: { name: 'FIRMA SP. Z O.O.', statusVat: 'Czynny', workingAddress: 'Warszawa' } } });
+    expect(r).toEqual({ exists: true, source: 'registry', name: 'FIRMA SP. Z O.O.', status: 'Czynny', address: 'Warszawa' });
+  });
+
+  it('brak firmy w wykazie to odrzucenie, a błąd serwera MF to niedostępność', () => {
+    expect(parseRegistryResponse(200, { result: { subject: null } })?.exists).toBe(false);
+    expect(parseRegistryResponse(400, { code: 'WL-113', message: 'x' })?.exists).toBe(false);
+    expect(parseRegistryResponse(503, null)).toBeNull();
+    expect(parseRegistryResponse(429, null)).toBeNull();
   });
 });
