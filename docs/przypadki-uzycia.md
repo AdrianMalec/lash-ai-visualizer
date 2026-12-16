@@ -68,7 +68,7 @@ flowchart LR
 |---|---|
 | **Aktor** | Klientka |
 | **Warunki wstępne** | Zatwierdzona wizualizacja (UC2). |
-| **Scenariusz główny** | 1. System wysyła wizualizację do `match-salons`. 2. Funkcja pobiera salony zaakceptowanych kont i ich zdjęcia portfolio, tworzy tymczasowe podpisane URL-e. 3. Model multimodalny ocenia podobieństwo każdego zdjęcia (0–100) i czy rzęsy są widoczne. 4. System wybiera maks. 3 salony z najlepszym zdjęciem ≥ 70. 5. Klientka widzi salony z dopasowanymi zdjęciami i może przejść do rezerwacji. |
+| **Scenariusz główny** | 1. System wysyła wizualizację do `match-salons`. 2. Funkcja pobiera salony zaakceptowanych kont i ich zdjęcia portfolio, tworzy tymczasowe podpisane URL-e. 3. Model multimodalny opisuje rzęsy wizualizacji i zdjęć portfolio stałym zestawem cech (styl, gdzie są najdłuższe rzęsy, długość, gęstość, skręt, faktura); opisy zdjęć portfolio są zapisywane w cache. 4. Najbardziej podobne cechami zdjęcia (do 12, z każdego salonu co najmniej jedno) model porównuje wizualnie z wizualizacją w jednym zapytaniu. 5. Ocena zdjęcia = 60% porównania wizualnego + 40% zgodności cech (+3, gdy styl oznaczony przez salon zgadza się z rozpoznanym). System wybiera maks. 3 salony z najlepszym zdjęciem ≥ 70. 5. Klientka widzi salony z dopasowanymi zdjęciami i może przejść do rezerwacji. |
 | **Scenariusze alternatywne** | 2a. Brak zdjęć portfolio: pusty wynik z komunikatem (bez danych symulowanych). 3a. Błąd AI: komunikat, wizualizacja pozostaje i można ponowić. |
 
 ### UC4 – Rezerwacja wizyty

@@ -1,6 +1,6 @@
 # Model danych
 
-Schemat powstaje z migracji SQL w `drizzle/migrations` (0000–0010) i działa w PostgreSQL (Supabase). Tabela `auth.users` należy do Supabase Auth. Typy TypeScript odpowiadające tabelom są w `src/integrations/supabase/types.ts`.
+Schemat powstaje z migracji SQL w `drizzle/migrations` (0000–0012) i działa w PostgreSQL (Supabase). Tabela `auth.users` należy do Supabase Auth. Typy TypeScript odpowiadające tabelom są w `src/integrations/supabase/types.ts`.
 
 ## Diagram ERD
 
@@ -213,4 +213,5 @@ erDiagram
 | `profiles`, `ai_wallets`, `payment_orders` | właściciel rekordu lub admin | tylko funkcje serwerowe / RPC |
 | `appointments` | właściciel salonu lub admin; klientka przez RPC | właściciel salonu; klientka przez RPC |
 | `salon_clients`, `lash_mappings`, `health_consents`, `calendar_connections` | właściciel salonu lub admin | właściciel salonu lub admin |
+| `salon_photo_lash_profiles` (cache cech rzęs zdjęć portfolio) | tylko funkcje serwerowe (`match-salons`) | tylko funkcje serwerowe |
 | `client_visualizations` (+ pliki w prywatnym buckecie `client-visualizations`) | tylko klientka, i tylko przed `expires_at` | klientka zapisuje i usuwa własne; wygasłe usuwa funkcja `lash-tryon` |

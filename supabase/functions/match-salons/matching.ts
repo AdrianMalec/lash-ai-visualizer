@@ -62,3 +62,96 @@ export function portfolioPath(url: string, baseUrl: string | string[], ownerId: 
     return path;
   } catch { return null; }
 }
+/* ---------------- Profil rzęs (atrybuty) ----------------
+ * Gemini opisuje rzęsy na każdym zdjęciu stałym zestawem cech. Profile zdjęć portfolio są
+ * zapisywane w bazie (cache), a profil wizualizacji powstaje przy każdym dopasowaniu.
+ * Podobieństwo cech wybiera kandydatów do porównania wizualnego i stanowi część oceny końcowej.
+ */
+export const LASH_STYLES = ["classic", "volume", "cateye", "doll", "fox", "wet", "other"] as const;
+export const LENGTH_PEAKS = ["inner", "center", "outer", "even"] as const;
+export const LENGTHS = ["short", "medium", "long", "extra_long"] as const;
+export const DENSITIES = ["natural", "light_volume", "volume", "mega_volume"] as const;
+export const CURLS = ["J", "B", "C", "CC", "D", "L"] as const;
+export const TEXTURES = ["soft", "fluffy", "spiky_wet", "wispy"] as const;
+
+export type LashProfile = {
+  lashes_visible: boolean;
+  style: (typeof LASH_STYLES)[number];
+  length_peak: (typeof LENGTH_PEAKS)[number];
+  length: (typeof LENGTHS)[number];
+  density: (typeof DENSITIES)[number];
+  curl: (typeof CURLS)[number];
+  texture: (typeof TEXTURES)[number];
+};
+
+// Pokrewne efekty (np. cat eye i fox eye mają najdłuższe rzęsy w zewnętrznym kąciku).
+const RELATED_STYLES: Record<string, number> = {
+  "cateye|fox": 0.65, "volume|wet": 0.35, "classic|doll": 0.4, "doll|volume": 0.35,
+  "cateye|volume": 0.25, "fox|volume": 0.2, "cateye|wet": 0.25, "classic|cateye": 0.2,
+};
+
+const styleSimilarity = (a: string, b: string) => {
+  if (a === b) return a === "other" ? 0.5 : 1;
+  return RELATED_STYLES[[a, b].sort().join("|")] ?? 0;
+};
+
+const ordinal = <T extends readonly string[]>(scale: T, a: T[number], b: T[number]) => {
+  const ia = scale.indexOf(a), ib = scale.indexOf(b);
+  if (ia < 0 || ib < 0) return 0;
+  return 1 - Math.abs(ia - ib) / (scale.length - 1);
+};
+
+const peakSimilarity = (a: string, b: string) => {
+  if (a === b) return 1;
+  if (a === "even" || b === "even") return 0.4;
+  if (a === "center" || b === "center") return 0.3; // center vs inner/outer
+  return 0; // inner vs outer
+};
+
+const textureSimilarity = (a: string, b: string) => {
+  if (a === b) return 1;
+  const pair = [a, b].sort().join("|");
+  return pair === "fluffy|soft" ? 0.6 : pair === "spiky_wet|wispy" ? 0.5 : pair === "fluffy|wispy" ? 0.4 : 0.1;
+};
+
+/** Podobieństwo dwóch profili rzęs w skali 0–100 (deterministyczne, bez AI). */
+export function profileSimilarity(a: LashProfile, b: LashProfile): number {
+  if (!a.lashes_visible || !b.lashes_visible) return 0;
+  const parts: Array<[number, number]> = [
+    [0.32, styleSimilarity(a.style, b.style)],
+    [0.2, peakSimilarity(a.length_peak, b.length_peak)],
+    [0.2, ordinal(DENSITIES, a.density, b.density)],
+    [0.1, ordinal(LENGTHS, a.length, b.length)],
+    [0.06, ordinal(CURLS, a.curl, b.curl)],
+    [0.12, textureSimilarity(a.texture, b.texture)],
+  ];
+  return Math.round(100 * parts.reduce((sum, [w, v]) => sum + w * v, 0));
+}
+
+/** Kandydaci do porównania wizualnego: najbardziej podobne profile, z co najmniej jednym zdjęciem z każdego salonu. */
+export function shortlist<T extends { id: string; salon_id: string }>(
+  photos: T[], attr: Map<string, number>, limit: number,
+): T[] {
+  const sorted = [...photos].sort((a, b) => (attr.get(b.id) ?? 0) - (attr.get(a.id) ?? 0) || a.id.localeCompare(b.id));
+  const picked: T[] = [];
+  const seen = new Set<string>();
+  for (const p of sorted) if (!seen.has(p.salon_id)) { seen.add(p.salon_id); picked.push(p); }
+  const bestPerSalon = picked.slice(0, limit);
+  const chosen = new Set(bestPerSalon.map(p => p.id));
+  for (const p of sorted) {
+    if (chosen.size >= limit) break;
+    chosen.add(p.id);
+  }
+  return sorted.filter(p => chosen.has(p.id));
+}
+
+/**
+ * Ocena końcowa zdjęcia: porównanie wizualne (Gemini, 60%) i zgodność cech (40%).
+ * Oznaczenie stylu nadane przez salon jest tylko sygnałem pomocniczym: +3, gdy zgadza się
+ * z rozpoznanym stylem wizualizacji i z cechami samego zdjęcia.
+ */
+export function combinedScore(visual: number, attribute: number, tagMatches: boolean): number {
+  const v = Math.max(0, Math.min(100, visual));
+  const a = Math.max(0, Math.min(100, attribute));
+  return Math.min(100, Math.round(0.6 * v + 0.4 * a + (tagMatches ? 3 : 0)));
+}

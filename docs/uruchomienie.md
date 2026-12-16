@@ -46,7 +46,7 @@ Zatrzymanie: `npm run db:stop` (dane zostają w wolumenach Dockera). Pełne wycz
 
 ## 3. Migracje bazy danych
 
-Migracje są w `drizzle/migrations` (0000 → 0011) i są wykonywane przez drizzle-kit:
+Migracje są w `drizzle/migrations` (0000 → 0012) i są wykonywane przez drizzle-kit:
 
 ```bash
 npm run db:migrate    # = drizzle-kit migrate
@@ -68,7 +68,7 @@ Skrypt korzysta z kluczy z `npx supabase status`, więc wystarczy działający `
 - 8 zaakceptowanych salonów w różnych miastach, z potwierdzonym e-mailem, aktywnym abonamentem, okładką, 4–5 zdjęciami portfolio (w `salon-media`, więc działa dopasowanie salonów), ofertą 5–7 usług z cenami, zespołem i godzinami rezerwacji (pon–pt 9–18, sob 10–15),
 - konto klientki z 20 wizualizacjami.
 
-Salony są widoczne na stronie głównej w sekcji „Salony” (także przed zatwierdzeniem wizualizacji), w `/bookings` i na wizytówkach `/salon/<id>`. Zdjęcia do seeda są w `scripts/seed-assets` – to warianty (odbicia, kadry, tonacja) zdjęć z `src/assets`, a nie prawdziwe realizacje. Ponowne uruchomienie podmienia zdjęcia i usługi z seeda, a zostawia to, co salon dodał ręcznie w panelu.
+Salony są widoczne na stronie głównej w sekcji „Salony” (także przed zatwierdzeniem wizualizacji), w `/bookings` i na wizytówkach `/salon/<id>`. Zdjęcia portfolio do seeda są w `scripts/seed-assets` – to poglądowe zdjęcia wygenerowane modelem Gemini (po 3–4 na styl: classic, volume, cateye, doll, fox, wet), a nie prawdziwe realizacje; okładki to warianty zdjęć z `src/assets`. Każdy salon ma zdjęcia w 1–2 stylach, więc dopasowanie wskazuje różne salony dla różnych wizualizacji. Pierwsze dopasowanie po seedzie trwa dłużej, bo funkcja opisuje wszystkie zdjęcia portfolio i zapisuje opisy w cache (`salon_photo_lash_profiles`). Ponowne uruchomienie podmienia zdjęcia i usługi z seeda, a zostawia to, co salon dodał ręcznie w panelu.
 
 | Konto | E-mail | Hasło |
 |---|---|---|
