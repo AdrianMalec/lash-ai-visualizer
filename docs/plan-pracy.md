@@ -11,7 +11,7 @@ Pozycje literatury podane niżej to propozycje do weryfikacji: przed zacytowanie
 - Tytuł roboczy do uzgodnienia z promotorem, np. w duchu: „System webowy do wizualizacji stylizacji rzęs z wykorzystaniem generatywnej AI i dopasowania salonów na podstawie portfolio”.
 - Streszczenie PL i abstract EN (zwykle do 1 strony): problem, rozwiązanie, technologie, wynik ewaluacji (9/12), ograniczenia.
 - Słowa kluczowe: generatywna sztuczna inteligencja, edycja obrazu, system rezerwacji, PostgreSQL, Row Level Security, React, Supabase.
-- **Oświadczenie o wykorzystaniu narzędzi AI** – sprawdź, czy uczelnia ma wzór. Materiał: [narzedzia-ai.md](narzedzia-ai.md) (Lovable – generowanie kodu aplikacji; Claude – dokumentacja, testy, porządki, przeniesienie na wersję lokalną). Sekcja „Wkład autora” w tym pliku jest do uzupełnienia przez Ciebie.
+- **Oświadczenie o wykorzystaniu narzędzi AI** – sprawdź, czy uczelnia ma wzór. Materiał: [narzedzia-ai.md](narzedzia-ai.md) (Lovable – generowanie kodu aplikacji; Claude – dokumentacja, testy, porządki, przeniesienie na wersję lokalną, funkcje z grudnia 2026). Sekcja „Wkład autora” w tym pliku jest do uzupełnienia przez Ciebie.
 
 ## Wstęp
 
@@ -30,7 +30,7 @@ Punkty:
 Punkty:
 - Branża stylizacji rzęs: rodzaje efektów (classic, volume, cat eye, doll, fox, wet), parametry (skręt J–M, długość 6–18 mm, grubość, gęstość), mapa rzęs, uzupełnianie co ok. 3 tygodnie. Fakty z projektu: stałe w `Scanner.tsx`, mapa rzęs 4–20 mm w 3 strefach (`lash_mappings`), uzupełnienie +21 dni (`refillDate()`).
 - Istniejące rozwiązania do porównania (sprawdź aktualny stan samodzielnie): platformy rezerwacji usług beauty (np. Booksy, Fresha), aplikacje wirtualnej przymierzalni makijażu (wirtualny try-on), ogólne narzędzia AI do edycji zdjęć. Kryteria porównania: wizualizacja rzęs, dopasowanie salonu do stylizacji, rezerwacja, CRM salonu, zadatki.
-- Wnioski: brak połączenia wizualizacji stylizacji z doborem salonu na podstawie portfolio.
+- Wniosek do sprawdzenia w porównaniu: brak połączenia wizualizacji stylizacji z doborem salonu na podstawie portfolio.
 - Generatywna AI do edycji obrazu: modele dyfuzyjne / multimodalne, edycja lokalna („zmień tylko rzęsy”), modele multimodalne do porównywania obrazów.
 
 Źródła do sprawdzenia:
@@ -44,7 +44,7 @@ Punkty:
 
 Punkty:
 - Aktorzy i role: Gość, Klientka, Salon, Administrator – [wymagania.md](wymagania.md#role-użytkowników).
-- Wymagania funkcjonalne WF-01…WF-50 w grupach (konta, wizualizacja, dopasowanie, rezerwacje, panel salonu, opinie) – [wymagania.md](wymagania.md).
+- 33 wymagania funkcjonalne WF-01…WF-50 w grupach (konta, wizualizacja, dopasowanie, rezerwacje, panel salonu, opinie) – [wymagania.md](wymagania.md).
 - Wymagania niefunkcjonalne WN-01…WN-12 (bezpieczeństwo, prywatność, spójność, lokalizacja, wydajność, przenośność) – [wymagania.md](wymagania.md#wymagania-niefunkcjonalne).
 - Diagram przypadków użycia – [przypadki-uzycia.md](przypadki-uzycia.md). Opisy UC1 (rejestracja salonu z NIP), UC2, UC3, UC4, UC9, UC10, UC12.
 - Reguły biznesowe warte osobnego wymienienia: 3 darmowe wizualizacje, pakiet 10 szt. / 5 zł, zadatek 0–100%, abonament 99 zł/mies. z 14-dniowym okresem próbnym, siatka terminów co 15 min, strefa Europe/Warsaw, wizualizacje przechowywane 7 dni, próg dopasowania 70/100 i max 3 salony.
