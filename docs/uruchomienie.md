@@ -46,7 +46,7 @@ Zatrzymanie: `npm run db:stop` (dane zostają w wolumenach Dockera). Pełne wycz
 
 ## 3. Migracje bazy danych
 
-Migracje są w `drizzle/migrations` (0000 → 0010) i są wykonywane przez drizzle-kit:
+Migracje są w `drizzle/migrations` (0000 → 0011) i są wykonywane przez drizzle-kit:
 
 ```bash
 npm run db:migrate    # = drizzle-kit migrate
@@ -120,10 +120,29 @@ Polecenie działa w pierwszym planie i przeładowuje funkcje po zmianie plików 
 | `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_MODEL_PRO`, `GEMINI_MATCH_MODEL` | opcjonalna zmiana modeli (domyślne: `gemini-3.1-flash-image`, `gemini-3-pro-image`, `gemini-3.6-flash`) |
 | `PAYMENTS_MODE` | `mock` (domyślnie) albo `stripe` – patrz rozdział 5; używany przez `create-payment`, `verify-payment`, `create-checkout`, `check-subscription`, `customer-portal` |
 | `STRIPE_SECRET_KEY` | te same funkcje, tylko przy `PAYMENTS_MODE=stripe` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `SMTP_FROM` | `send-booking-confirmation` (e-mail z potwierdzeniem wizyty); puste = lokalny Mailpit – patrz niżej |
 
 Jeśli klucz nie ma dostępu do modelu obrazu (darmowy plan), `lash-tryon` zwraca komunikat „Model … nie jest dostępny dla tego klucza Gemini (limit 0 na darmowym planie)” i oddaje pobrany kredyt wizualizacji.
 
 Funkcje AI wywołują bezpośrednio `https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` z nagłówkiem `x-goog-api-key`. `match-salons` pobiera zdjęcia portfolio z podpisanych adresów Storage i wysyła je do Gemini razem z wizualizacją; odpowiedź jest wymuszana jako JSON zgodny ze schematem i dodatkowo sprawdzana biblioteką zod.
+
+### E-mail z potwierdzeniem wizyty
+
+Po potwierdzeniu rezerwacji (albo po opłaceniu zadatku) aplikacja pokazuje podsumowanie wizyty – salon, usługę, termin, cenę i zadatek – i wywołuje funkcję `send-booking-confirmation`. Funkcja wysyła przez SMTP dwa maile: potwierdzenie do klientki (na adres jej konta) i powiadomienie do salonu (na adres konta właściciela salonu). Po zmianie terminu oba maile idą ponownie, a odświeżenie strony nie wysyła ich drugi raz (kolumna `appointments.confirmation_sent_for`, migracja 0011).
+
+Lokalnie nic nie trzeba ustawiać: przy pustych `SMTP_*` funkcja łączy się z Mailpitem z `npm run db:start` (w sieci Dockera `inbucket:1025`), a wiadomości widać na http://127.0.0.1:54324. Port SMTP Mailpita jest też wystawiony na komputer jako 54325 (`[local_smtp]` w `config.toml`).
+
+Prawdziwy serwer pocztowy ustawia się w `supabase/functions/.env` (lokalnie) albo przez `npx supabase secrets set` (w chmurze), np.:
+
+```bash
+SMTP_HOST=smtp.example.com
+SMTP_PORT=465            # 465 = SSL od początku; 587 = STARTTLS
+SMTP_USER=rezerwacje@example.com
+SMTP_PASS=haslo-aplikacji
+SMTP_FROM="LASHIQUE <rezerwacje@example.com>"
+```
+
+Funkcje w chmurze Supabase nie mogą łączyć się na porty 25 i 587 – tam użyj portu 465. Jeśli mail się nie wyśle, wizyta i tak jest zapisana, a ekran podsumowania pokazuje ostrzeżenie; przyczynę widać w logu `npm run functions:serve` („Booking email failed …”).
 
 ## 5. Płatności: symulacja albo Stripe w trybie testowym
 
@@ -276,6 +295,7 @@ npx supabase link --project-ref <project-id>
 DATABASE_URL="<connection string z Project Settings → Database>" npm run db:migrate
 npx supabase functions deploy
 npx supabase secrets set GEMINI_API_KEY=... PAYMENTS_MODE=stripe STRIPE_SECRET_KEY=...
+npx supabase secrets set SMTP_HOST=... SMTP_PORT=465 SMTP_USER=... SMTP_PASS=... SMTP_FROM=...
 ```
 
 Bucket `salon-media` w chmurze tworzy się w Storage ręcznie (publiczny odczyt) albo przez `npx supabase seed buckets --remote` (na podstawie `config.toml`).

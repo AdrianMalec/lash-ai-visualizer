@@ -12,13 +12,13 @@ Konfiguracja: `vitest.config.ts` (środowisko `jsdom`, alias `@` → `src`, setu
 
 ## Strategia
 
-Najważniejsze reguły biznesowe i zabezpieczenia są wydzielone do czystych funkcji (bez sieci i bazy), dzięki czemu można je testować jednostkowo. Testy funkcji serwerowych importują te same moduły, które działają w Deno (`matching.ts`, `ical.ts`, `nip.ts`, `payment-config.ts`, `payments-mode.ts`), więc testowany jest kod faktycznie wdrażany.
+Najważniejsze reguły biznesowe i zabezpieczenia są wydzielone do czystych funkcji (bez sieci i bazy), dzięki czemu można je testować jednostkowo. Testy funkcji serwerowych importują te same moduły, które działają w Deno (`matching.ts`, `ical.ts`, `nip.ts`, `payment-config.ts`, `payments-mode.ts`, `booking-email.ts`), więc testowany jest kod faktycznie wdrażany.
 
 Logika w bazie (RPC, triggery, RLS) oraz integracje (Stripe, modele AI) nie są objęte testami automatycznymi – sprawdzano je ręcznie w działającej aplikacji.
 
 ## Zakres
 
-Stan na grudzień 2026: **14 plików, 86 testów**, wszystkie przechodzą.
+Stan na grudzień 2026: **20 plików, 135 testów**, wszystkie przechodzą.
 
 | Plik | Moduł | Co sprawdza |
 |---|---|---|
@@ -33,6 +33,8 @@ Stan na grudzień 2026: **14 plików, 86 testów**, wszystkie przechodzą.
 | `gemini-match.test.ts` | `match-salons/gemini.ts` | Budowa zapytania do Gemini API (wymuszony JSON ze schematem), zamiana data URL na `inlineData`, kodowanie base64 dużych zdjęć, odczyt tekstu odpowiedzi z pominięciem części z rozumowaniem. |
 | `image-frame.test.ts` | `src/lib/image-frame.ts`, `src/lib/visualizations.ts` | Dopełnianie zdjęcia do proporcji obsługiwanej przez model bez przycinania, wycinanie oryginalnego kadru z wyniku, licznik wygaśnięcia wizualizacji (7 dni). |
 | `visualization-events.test.ts` | `src/lib/salon-matching.ts` | Przekazanie zatwierdzonej wizualizacji zdarzeniem i brak zapisu selfie w `localStorage` / `sessionStorage`. |
+| `booking-email.test.ts` | `_shared/booking-email.ts` | Konfiguracja SMTP z env (domyślnie lokalny Mailpit, port 465 = SSL, błędne wartości), treść maila do klientki i do salonu (termin w czasie polskim, czas letni, zadatek, zmiana terminu), ucieczka HTML i brak nowych linii w temacie. |
+| `booking-confirmation.test.tsx` | `Bookings`, `BookingSummary`, `src/lib/booking-confirmation.ts` | Cała rezerwacja w UI: po „Potwierdź rezerwację” zostaje podsumowanie (salon, usługa, termin, cena, zadatek) i wywoływana jest funkcja `send-booking-confirmation`; ekran nie znika po odświeżeniu listy wizyt; komunikaty o wysłanym lub niewysłanym mailu. |
 | `ui.test.tsx` | `NotFound`, `cn()` | Render strony 404 z Testing Library, łączenie klas Tailwind. |
 
 ## Błędy wykryte przez testy

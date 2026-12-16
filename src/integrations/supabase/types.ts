@@ -48,6 +48,7 @@ export type Database = {
           client_name: string
           client_phone: string
           completed_at: string | null
+          confirmation_sent_for: string | null
           created_at: string
           deposit_cents: number
           deposit_status: string
@@ -70,6 +71,7 @@ export type Database = {
           client_name: string
           client_phone?: string
           completed_at?: string | null
+          confirmation_sent_for?: string | null
           created_at?: string
           deposit_cents?: number
           deposit_status?: string
@@ -91,6 +93,7 @@ export type Database = {
           client_name?: string
           client_phone?: string
           completed_at?: string | null
+          confirmation_sent_for?: string | null
           created_at?: string
           deposit_cents?: number
           deposit_status?: string
