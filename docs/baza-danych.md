@@ -1,6 +1,6 @@
 # Model danych
 
-Schemat powstaje z migracji SQL w `drizzle/migrations` (0000–0008) i działa w PostgreSQL (Supabase). Tabela `auth.users` należy do Supabase Auth. Typy TypeScript odpowiadające tabelom są w `src/integrations/supabase/types.ts`.
+Schemat powstaje z migracji SQL w `drizzle/migrations` (0000–0009) i działa w PostgreSQL (Supabase). Tabela `auth.users` należy do Supabase Auth. Typy TypeScript odpowiadające tabelom są w `src/integrations/supabase/types.ts`.
 
 ## Diagram ERD
 

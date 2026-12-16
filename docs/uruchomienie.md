@@ -45,7 +45,7 @@ Zatrzymanie: `npm run db:stop` (dane zostają w wolumenach Dockera). Pełne wycz
 
 ## 3. Migracje bazy danych
 
-Migracje są w `drizzle/migrations` (0000 → 0008) i są wykonywane przez drizzle-kit:
+Migracje są w `drizzle/migrations` (0000 → 0009) i są wykonywane przez drizzle-kit:
 
 ```bash
 npm run db:migrate    # = drizzle-kit migrate
@@ -57,14 +57,22 @@ Komunikat `NOTICE … trigger "sync_salon_client_on_appointment" … does not ex
 
 ### Pierwszy administrator
 
-Nowe konta czekają na akceptację administratora. Pierwszego administratora nadaje się ręcznie, np. w Studio (http://127.0.0.1:54323 → SQL Editor) albo `psql`:
+Konta klientek są aktywne od razu po potwierdzeniu e-maila, a konta salonów czekają na akceptację administratora. Pierwszego administratora nadaje się skryptem – najpierw zarejestruj konto w aplikacji, potem:
 
-```sql
-insert into public.user_roles (user_id, role) values ('<uuid użytkownika>', 'admin');
-update public.profiles set status = 'approved' where id = '<uuid użytkownika>';
+```bash
+npm run db:make-admin -- twoj@email.pl
 ```
 
-UUID użytkownika jest w Studio → Authentication → Users. Wcześniej trzeba potwierdzić e-mail linkiem z Mailpit.
+Skrypt potwierdza e-mail, oznacza konto jako zaakceptowane i nadaje rolę `admin` (tabela `public.user_roles`). Domyślnie działa na lokalnej bazie; dla innej ustaw `DATABASE_URL`. To samo SQL-em, np. w Studio (http://127.0.0.1:54323 → SQL Editor):
+
+```sql
+update public.profiles set status = 'approved' where email = 'twoj@email.pl';
+insert into public.user_roles (user_id, role)
+select id, 'admin' from auth.users where email = 'twoj@email.pl'
+on conflict (user_id, role) do nothing;
+```
+
+Po nadaniu roli wyloguj się i zaloguj ponownie – panel administratora jest pod `/admin`.
 
 ## 4. Funkcje serwerowe
 
@@ -111,7 +119,7 @@ Działają lokalnie tak samo jak wcześniej. Potrzebne są uruchomione: `npm run
 
 1. Na stronie logowania wybierz „Zarejestruj salon (wymagany NIP)”, wpisz e-mail, hasło i NIP, kliknij „Sprawdź”. Funkcja `verify-nip` sprawdza NIP w wykazie podatników VAT Ministerstwa Finansów (`wl-api.mf.gov.pl`), więc komputer musi mieć dostęp do internetu, a `functions:serve` musi działać. Nazwa firmy uzupełnia się z rejestru.
 2. Po kliknięciu „Zarejestruj salon” Supabase wysyła e-mail z potwierdzeniem. Lokalnie trafia on do Mailpit (http://127.0.0.1:54324): otwórz wiadomość i kliknij link.
-3. Administrator akceptuje konto w panelu `/admin` (funkcja `admin-users`). Przy akceptacji konta salonu tworzy się wpis w tabeli `salons` powiązany z właścicielem. Pierwszego administratora nadaje się SQL-em (rozdział 3).
+3. Administrator akceptuje konto salonu w panelu `/admin` (funkcja `admin-users`). Konta klientek nie wymagają akceptacji. Przy akceptacji konta salonu tworzy się wpis w tabeli `salons` powiązany z właścicielem. Pierwszego administratora nadaje się SQL-em (rozdział 3).
 4. Salon loguje się e-mailem i hasłem albo przez Google i ma dostęp do panelu `/salon`.
 
 Bez panelu administratora salon można zaakceptować SQL-em (to samo robi funkcja `admin-users`):

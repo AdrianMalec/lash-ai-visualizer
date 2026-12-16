@@ -67,7 +67,9 @@ const Auth = () => {
         },
       });
       if (error) throw error;
-      toast.success("Potwierdź e-mail. Konto będzie aktywne po akceptacji administratora.");
+      toast.success(mode === "salon"
+        ? "Potwierdź e-mail. Konto salonu będzie aktywne po akceptacji administratora."
+        : "Potwierdź e-mail – link aktywuje konto.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Błąd logowania");
     } finally {
@@ -97,7 +99,9 @@ const Auth = () => {
         </p>
         {mode !== "login" && (
           <p className="text-center text-[11px] text-muted-foreground -mt-4 mb-6">
-            Nowe konta są aktywowane po akceptacji administratora.
+            {mode === "salon"
+              ? "Konto salonu jest aktywowane po akceptacji administratora."
+              : "Po rejestracji potwierdź adres e-mail linkiem z wiadomości."}
           </p>
         )}
 

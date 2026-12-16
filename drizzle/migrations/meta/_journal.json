@@ -64,6 +64,13 @@
       "when": 1797340247310,
       "tag": "0008_add_client_crm_reviews_and_calendar_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797456000000,
+      "tag": "0009_auto_approve_clients",
+      "breakpoints": true
     }
   ]
 }
