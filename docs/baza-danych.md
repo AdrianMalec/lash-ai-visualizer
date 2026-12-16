@@ -15,6 +15,7 @@ erDiagram
   PROFILES ||--o{ SALONS : "jest właścicielem (owner_id)"
   PROFILES ||--o{ PAYMENT_ORDERS : "zamawia (user_id)"
   SALONS ||--o{ SALON_PHOTOS : portfolio
+  SALON_PHOTOS ||--o| SALON_PHOTO_LASH_PROFILES : "profil rzęs (cache)"
   SALONS ||--o{ SALON_EMPLOYEES : zatrudnia
   SALONS ||--o{ SALON_SERVICES : oferuje
   SALONS ||--o{ SALON_BOOKING_HOURS : "godziny (0-6)"
@@ -119,6 +120,7 @@ erDiagram
     int deposit_cents
     text deposit_status
     timestamptz completed_at
+    timestamptz confirmation_sent_for "e-mail wysłany dla tego terminu"
   }
   PAYMENT_ORDERS {
     uuid id PK
@@ -169,6 +171,12 @@ erDiagram
     int rating "1-5"
     text comment
   }
+  SALON_PHOTO_LASH_PROFILES {
+    uuid photo_id PK "FK salon_photos"
+    text url "aktualność cache"
+    text model "aktualność cache"
+    jsonb profile "styl, length_peak, długość, gęstość, skręt, faktura"
+  }
   CALENDAR_CONNECTIONS {
     uuid salon_id PK
     uuid feed_token UK
@@ -204,12 +212,33 @@ erDiagram
 | `set_visualization_expiry()` | trigger na `client_visualizations` | Ustawia `expires_at` na 7 dni od zapisu (niezależnie od tego, co wyśle przeglądarka). |
 | `sync_salon_client()` | trigger | Tworzy/aktualizuje kartę klientki przy rezerwacji. |
 | `replace_external_busy_blocks(salon, events)` | RPC | Podmiana bloków zajętości po synchronizacji kalendarza. |
+| kolumna `appointments.confirmation_sent_for` | migracja 0011 | Pozwala wysłać e-mail z potwierdzeniem raz na termin wizyty. |
+
+## Historia migracji
+
+| Migracja | Zawartość |
+|---|---|
+| 0000 | Schemat początkowy: `salons`, `lash_styles`, `user_roles`, `has_role()`. |
+| 0001 | Profile z akceptacją kont (`pending`/`approved`/`rejected`), dane firmy i NIP. |
+| 0002 | Panel salonu: pracownicy, zdjęcia portfolio, wizyty, `owns_salon()`. |
+| 0003 | Usługi salonu, zdjęcia pracowników. |
+| 0004 | Rezerwacje klientek: godziny rezerwacji, `booking_slots`, rezerwacja, anulowanie, trigger kolizji. |
+| 0005 | Pola publicznego profilu salonu. |
+| 0006 | Płatności, abonamenty, portfele kredytów AI. |
+| 0007 | Zabezpieczenia płatności, indeksy, idempotentne zaksięgowanie pakietu AI. |
+| 0008 | Karty klientek, mapy rzęs, zgody, opinie, synchronizacja kalendarza, blokada kolizji. |
+| 0009 | Automatyczna akceptacja kont klientek. |
+| 0010 | Wizualizacje klientek na 7 dni (tabela + prywatny bucket). |
+| 0011 | E-maile z potwierdzeniem wizyty (`confirmation_sent_for`). |
+| 0012 | Cache profili rzęs zdjęć portfolio (`salon_photo_lash_profiles`). |
 
 ## Polityki dostępu (RLS) – skrót
 
+Pełny opis ról i zabezpieczeń: [bezpieczenstwo.md](bezpieczenstwo.md).
+
 | Tabela | Odczyt | Zapis |
 |---|---|---|
-| `lash_styles`, `salons`, `salon_photos`, `salon_employees`, `salon_services` | wszyscy | właściciel salonu (`owns_salon`) lub admin |
+| `lash_styles`, `salons`, `salon_photos`, `salon_employees`, `salon_services`, `salon_booking_hours`, `salon_reviews` (zapis tylko przez `submit_review`) | wszyscy | właściciel salonu (`owns_salon`) lub admin |
 | `profiles`, `ai_wallets`, `payment_orders` | właściciel rekordu lub admin | tylko funkcje serwerowe / RPC |
 | `appointments` | właściciel salonu lub admin; klientka przez RPC | właściciel salonu; klientka przez RPC |
 | `salon_clients`, `lash_mappings`, `health_consents`, `calendar_connections` | właściciel salonu lub admin | właściciel salonu lub admin |

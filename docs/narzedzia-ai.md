@@ -24,6 +24,9 @@ Za pomocą Claude (Anthropic, przez Claude Code) przygotowano:
 - usunięcie pliku `.env` z repozytorium i dodanie `.env.example`,
 - przeniesienie projektu na wersję lokalną, bez zależności od Lovable: usunięcie pakietów `lovable-tagger` i `@lovable.dev/*` oraz kodu, który z nich korzystał (logowanie OAuth przez Lovable, przekazywanie sesji w podglądzie edytora Lovable), zastąpienie Lovable AI Gateway bezpośrednimi wywołaniami Google Gemini API z własnym kluczem, logowanie Google/Apple przez Supabase Auth, konfiguracja lokalnego Supabase (`supabase/config.toml`, skrypty `db:start`, `db:migrate`, `functions:serve`) i instrukcja w [uruchomienie.md](uruchomienie.md).
 
+- aktualizację dokumentacji do stanu kodu z grudnia 2026 (diagramy sekwencji, `bezpieczenstwo.md`, opis ewaluacji dopasowania) oraz plan rozdziałów pracy z materiałem i źródłami do sprawdzenia (`plan-pracy.md`) – bez tekstu rozdziałów,
+- funkcje dodane w grudniu 2026: symulowaną bramkę płatności, e-maile o wizytach, statusy wizyt w panelu salonu, sprawdzanie NIP działające lokalnie (`NIP_VERIFY_MODE`), zapisywanie i porównywanie wizualizacji oraz przebudowę dopasowania salonów (profil cech, cache, jedno porównanie wizualne) wraz z jej ewaluacją; zdjęcia portfolio do seeda i wizualizacje testowe wygenerowano modelem Gemini.
+
 Te zmiany są w commitach oznaczonych linią `Co-Authored-By: Claude`.
 
 ## AI jako funkcja aplikacji
