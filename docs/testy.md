@@ -18,7 +18,7 @@ Logika w bazie (RPC, triggery, RLS) oraz integracje (Stripe, modele AI) nie są 
 
 ## Zakres
 
-Stan na grudzień 2026: **13 plików, 80 testów**, wszystkie przechodzą.
+Stan na grudzień 2026: **14 plików, 86 testów**, wszystkie przechodzą.
 
 | Plik | Moduł | Co sprawdza |
 |---|---|---|
@@ -28,6 +28,7 @@ Stan na grudzień 2026: **13 plików, 80 testów**, wszystkie przechodzą.
 | `salon-matching.test.ts`, `salon-matching-extra.test.ts` | `match-salons/matching.ts` | Brak symulowanych wyników, tylko zaakceptowane salony, próg 70/100, maks. 3 salony, deterministyczny remis, bezpieczeństwo ścieżek portfolio (inny właściciel, inny bucket, zakodowane `..`). |
 | `calendar.test.ts`, `calendar-extra.test.ts` | `calendar-sync/ical.ts` | Parsowanie ICS: strefy czasowe, wydarzenia całodniowe, brak DTEND, zawijanie linii, EXDATE, UNTIL, COUNT, BYDAY, INTERVAL, odrzucanie odwołanych/wolnych/błędnych wydarzeń, horyzont czasowy; lista dozwolonych adresów kalendarzy (ochrona przed SSRF). |
 | `nip.test.ts` | `verify-nip/nip.ts` | Suma kontrolna NIP, format, przypadek reszty 10. |
+| `gemini-match.test.ts` | `match-salons/gemini.ts` | Budowa zapytania do Gemini API (wymuszony JSON ze schematem), zamiana data URL na `inlineData`, kodowanie base64 dużych zdjęć, odczyt tekstu odpowiedzi z pominięciem części z rozumowaniem. |
 | `visualization-events.test.ts` | `src/lib/salon-matching.ts` | Przekazanie zatwierdzonej wizualizacji zdarzeniem i brak zapisu selfie w `localStorage` / `sessionStorage`. |
 | `ui.test.tsx` | `NotFound`, `cn()` | Render strony 404 z Testing Library, łączenie klas Tailwind. |
 

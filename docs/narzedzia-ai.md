@@ -6,11 +6,13 @@ Ta nota opisuje, w jaki sposób narzędzia sztucznej inteligencji zostały wykor
 
 ### Lovable (generowanie kodu aplikacji)
 
-Aplikacja była rozwijana na platformie [Lovable](https://lovable.dev), która generuje i modyfikuje kod na podstawie poleceń w języku naturalnym. Świadczą o tym:
+**Projekt powstał w Lovable.** Aplikacja była tworzona i rozwijana na platformie [Lovable](https://lovable.dev), która generuje i modyfikuje kod na podstawie poleceń w języku naturalnym. Świadczą o tym:
 
 - autorstwo commitów: wszystkie commity od szablonu `vite_react_shadcn_ts` (kwiecień 2026) do grudnia 2026 są zapisane przez konta `gpt-engineer-app[bot]` i `Lovable`; historia nie była przepisywana,
 - pliki robocze agenta Lovable: `AGENTS.md`, `roadmap.md`, `.lovable/north-star/north-star.md`,
-- zależności i wtyczki Lovable w `package.json` i `vite.config.ts` (`lovable-tagger`, `@lovable.dev/*`).
+- zależności i wtyczki Lovable, które były w `package.json` i `vite.config.ts` do grudnia 2026 (`lovable-tagger`, `@lovable.dev/*`) – widoczne w historii repozytorium.
+
+W grudniu 2026 projekt został przeniesiony na wersję lokalną, niezależną od infrastruktury Lovable (opis niżej). Zmiana dotyczyła wyłącznie zależności technicznych: kod aplikacji wygenerowany w Lovable pozostał, a pliki robocze agenta Lovable (`AGENTS.md`, `roadmap.md`, `.lovable/`) celowo zostały w repozytorium jako ślad sposobu powstania projektu.
 
 ### Claude (dokumentacja, testy, porządki – grudzień 2026)
 
@@ -19,7 +21,8 @@ Za pomocą Claude (Anthropic, przez Claude Code) przygotowano:
 - README i dokumentację w katalogu `docs/` (wymagania, przypadki użycia, architektura, model danych, testy, uruchomienie – w tym diagramy Mermaid). Opisy powstały na podstawie analizy kodu i migracji w repozytorium,
 - rozbudowę testów jednostkowych z 21 do 80 oraz poprawkę błędu w rozwijaniu wydarzeń cyklicznych iCal (`BYDAY`), który te testy wykryły,
 - wydzielenie walidacji NIP do osobnego modułu (`verify-nip/nip.ts`), żeby można ją było testować,
-- usunięcie pliku `.env` z repozytorium i dodanie `.env.example`.
+- usunięcie pliku `.env` z repozytorium i dodanie `.env.example`,
+- przeniesienie projektu na wersję lokalną, bez zależności od Lovable: usunięcie pakietów `lovable-tagger` i `@lovable.dev/*` oraz kodu, który z nich korzystał (logowanie OAuth przez Lovable, przekazywanie sesji w podglądzie edytora Lovable), zastąpienie Lovable AI Gateway bezpośrednimi wywołaniami Google Gemini API z własnym kluczem, logowanie Google/Apple przez Supabase Auth, konfiguracja lokalnego Supabase (`supabase/config.toml`, skrypty `db:start`, `db:migrate`, `functions:serve`) i instrukcja w [uruchomienie.md](uruchomienie.md).
 
 Te zmiany są w commitach oznaczonych linią `Co-Authored-By: Claude`.
 
@@ -27,8 +30,10 @@ Te zmiany są w commitach oznaczonych linią `Co-Authored-By: Claude`.
 
 | Funkcja | Model / usługa | Gdzie |
 |---|---|---|
-| Nałożenie stylizacji rzęs na zdjęcie | Google Gemini (modele generujące obraz), zapasowo przez Lovable AI Gateway | `supabase/functions/lash-tryon` |
-| Porównanie wizualizacji ze zdjęciami portfolio salonów | model multimodalny przez Lovable AI Gateway | `supabase/functions/match-salons` |
+| Nałożenie stylizacji rzęs na zdjęcie | Google Gemini API, modele generujące obraz (`gemini-3.1-flash-image`, `gemini-3-pro-image`) | `supabase/functions/lash-tryon` |
+| Porównanie wizualizacji ze zdjęciami portfolio salonów | Google Gemini API, model multimodalny (`gemini-3.6-flash`) | `supabase/functions/match-salons` |
+
+Do grudnia 2026 obie funkcje korzystały też z Lovable AI Gateway (`lash-tryon` zapasowo, `match-salons` w całości, z modelem dostępnym przez bramkę). Od przeniesienia na wersję lokalną łączą się bezpośrednio z Google Gemini API przy użyciu klucza `GEMINI_API_KEY`.
 
 ## Wkład autora
 

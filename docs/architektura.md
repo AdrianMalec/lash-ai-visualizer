@@ -26,7 +26,6 @@ flowchart TB
   end
 
   GEM[[Google Gemini API]]
-  GW[[Lovable AI Gateway]]
   STRIPE[[Stripe]]
   MF[[Wykaz podatników VAT MF]]
   ICS[[Google / Outlook / iCloud<br/>kalendarze ICS]]
@@ -37,8 +36,7 @@ flowchart TB
   SPA -- "functions.invoke" --> EF
 
   TRY --> GEM
-  TRY -. "zapasowo" .-> GW
-  MATCH --> GW
+  MATCH --> GEM
   MATCH --> ST
   PAY --> STRIPE
   SUB --> STRIPE
@@ -68,7 +66,7 @@ sequenceDiagram
   participant UI as SPA (Scanner / Salons)
   participant DB as PostgreSQL
   participant T as lash-tryon
-  participant AI as Gemini / AI Gateway
+  participant AI as Google Gemini API
   participant M as match-salons
   participant S as Storage
 
@@ -91,7 +89,7 @@ sequenceDiagram
   K->>UI: zatwierdzenie wizualizacji
   UI->>M: POST wizualizacja (JWT)
   M->>DB: salony zaakceptowanych kont + zdjęcia portfolio
-  M->>S: podpisane URL-e (tylko ścieżki właściciela)
+  M->>S: podpisane URL-e (tylko ścieżki właściciela), pobranie zdjęć
   M->>AI: porównanie wizualizacji ze zdjęciami
   AI-->>M: ocena 0-100 + widoczność rzęs
   M->>M: rankMatches(): próg 70, max 3 salony
@@ -148,7 +146,7 @@ stateDiagram-v2
 
 - **RLS na wszystkich tabelach.** Salon widzi i zmienia tylko swoje dane (`owns_salon()`), klientka tylko swoje wizyty (RPC filtrujące po `auth.uid()`), administrator wszystko (`has_role()`).
 - **Funkcje `SECURITY DEFINER`** z ustawionym `search_path` dla operacji przekraczających uprawnienia pojedynczej roli (np. wolne terminy bez ujawniania danych innych klientek).
-- **Sekrety tylko po stronie serwera**: `STRIPE_SECRET_KEY`, `GEMINI_API_KEY`, `LOVABLE_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+- **Sekrety tylko po stronie serwera**: `STRIPE_SECRET_KEY`, `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 - **Walidacja wejścia** w funkcjach serwerowych (zod) i w bazie (CHECK, wyjątki w RPC).
 - **SSRF**: import kalendarza tylko przez HTTPS z domen Google, Microsoft i iCloud.
 
