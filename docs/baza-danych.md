@@ -1,0 +1,206 @@
+# Model danych
+
+Schemat powstaje z migracji SQL w `drizzle/migrations` (0000–0008) i działa w PostgreSQL (Supabase). Tabela `auth.users` należy do Supabase Auth. Typy TypeScript odpowiadające tabelom są w `src/integrations/supabase/types.ts`.
+
+## Diagram ERD
+
+Diagram zawiera najważniejsze kolumny; pełne definicje są w migracjach.
+
+```mermaid
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "1:1"
+  AUTH_USERS ||--o{ USER_ROLES : ma
+  PROFILES ||--|| AI_WALLETS : portfel
+  PROFILES ||--o{ SALONS : "jest właścicielem (owner_id)"
+  PROFILES ||--o{ PAYMENT_ORDERS : "zamawia (user_id)"
+  SALONS ||--o{ SALON_PHOTOS : portfolio
+  SALONS ||--o{ SALON_EMPLOYEES : zatrudnia
+  SALONS ||--o{ SALON_SERVICES : oferuje
+  SALONS ||--o{ SALON_BOOKING_HOURS : "godziny (0-6)"
+  SALONS ||--o{ APPOINTMENTS : wizyty
+  SALONS ||--o| SALON_SUBSCRIPTIONS : abonament
+  SALONS ||--o| CALENDAR_CONNECTIONS : kalendarz
+  SALONS ||--o{ EXTERNAL_BUSY_BLOCKS : zajetosc
+  SALONS ||--o{ SALON_CLIENTS : klientki
+  SALONS ||--o{ SALON_REVIEWS : opinie
+  SALON_EMPLOYEES |o--o{ APPOINTMENTS : prowadzi
+  SALON_SERVICES |o--o{ APPOINTMENTS : dotyczy
+  APPOINTMENTS |o--o{ PAYMENT_ORDERS : zaliczka
+  APPOINTMENTS ||--o| SALON_REVIEWS : ocena
+  SALON_CLIENTS ||--o{ LASH_MAPPINGS : "mapy rzęs"
+  SALON_CLIENTS ||--o{ HEALTH_CONSENTS : zgody
+  APPOINTMENTS |o--o{ LASH_MAPPINGS : "przy wizycie"
+  APPOINTMENTS |o--o{ HEALTH_CONSENTS : "przy wizycie"
+
+  PROFILES {
+    uuid id PK "= auth.users.id"
+    text email
+    text account_type "user | salon"
+    text status "pending | approved | rejected"
+    text company_name
+    text nip
+    text city
+  }
+  USER_ROLES {
+    uuid id PK
+    uuid user_id FK
+    app_role role "admin | user"
+  }
+  AI_WALLETS {
+    uuid user_id PK
+    int balance "domyślnie 3"
+  }
+  LASH_STYLES {
+    uuid id PK
+    text slug UK
+    text name
+    int sort_order
+  }
+  SALONS {
+    uuid id PK
+    uuid owner_id FK
+    text name
+    text city
+    text address
+    text description
+    int deposit_percent "0-100"
+  }
+  SALON_PHOTOS {
+    uuid id PK
+    uuid salon_id FK
+    text url
+    text style_slug
+    text custom_style
+    text photo_kind
+    bool client_consent
+  }
+  SALON_EMPLOYEES {
+    uuid id PK
+    uuid salon_id FK
+    text name
+    text role
+    text avatar_url
+  }
+  SALON_SERVICES {
+    uuid id PK
+    uuid salon_id FK
+    text name
+    text price
+    int price_cents
+    int duration_min
+  }
+  SALON_BOOKING_HOURS {
+    uuid salon_id PK
+    int weekday PK
+    int opens_min
+    int closes_min
+    bool enabled
+  }
+  APPOINTMENTS {
+    uuid id PK
+    uuid salon_id FK
+    uuid employee_id FK
+    uuid service_id FK
+    uuid client_id
+    text client_name
+    text client_phone
+    timestamptz starts_at
+    int duration_min
+    text status "confirmed | cancelled | completed"
+    text price_snapshot
+    int deposit_cents
+    text deposit_status
+    timestamptz completed_at
+  }
+  PAYMENT_ORDERS {
+    uuid id PK
+    uuid user_id
+    text kind "ai_pack | deposit"
+    text status "pending | paid | cancelled"
+    text stripe_session_id UK
+    int amount
+    uuid salon_id FK
+    uuid appointment_id FK
+    jsonb booking
+  }
+  SALON_SUBSCRIPTIONS {
+    uuid salon_id PK
+    text status "trialing | active | ..."
+    timestamptz trial_ends_at
+    text stripe_subscription_id
+  }
+  SALON_CLIENTS {
+    uuid id PK
+    uuid salon_id FK
+    uuid client_id
+    text client_name
+    text client_phone "UK z salon_id"
+    text client_email
+  }
+  LASH_MAPPINGS {
+    uuid id PK
+    uuid salon_client_id FK
+    uuid appointment_id FK
+    int inner_mm "4-20"
+    int center_mm "4-20"
+    int outer_mm "4-20"
+    text curl
+  }
+  HEALTH_CONSENTS {
+    uuid id PK
+    uuid salon_client_id FK
+    jsonb answers
+    text signature_data
+    bool photo_consent
+    text consent_version
+  }
+  SALON_REVIEWS {
+    uuid id PK
+    uuid appointment_id FK "UK"
+    uuid salon_id FK
+    int rating "1-5"
+    text comment
+  }
+  CALENDAR_CONNECTIONS {
+    uuid salon_id PK
+    uuid feed_token UK
+    text import_url
+    timestamptz last_synced_at
+  }
+  EXTERNAL_BUSY_BLOCKS {
+    uuid id PK
+    uuid salon_id FK
+    text external_uid "UK z salon_id"
+    timestamptz starts_at
+    timestamptz ends_at
+  }
+```
+
+`LASH_STYLES` to słownik efektów (bez relacji kluczem obcym – zdjęcia portfolio odwołują się do niego przez `style_slug`).
+
+## Funkcje bazy danych (RPC) i triggery
+
+| Nazwa | Rodzaj | Opis |
+|---|---|---|
+| `has_role(user, role)` | funkcja | Sprawdza rolę; używana w politykach RLS. |
+| `owns_salon(salon_id)` | funkcja | Czy zalogowany użytkownik jest zaakceptowanym właścicielem salonu. |
+| `handle_new_user()` | trigger na `auth.users` | Tworzy profil (status `pending`) i portfel z 3 kredytami AI. |
+| `booking_salons()` | RPC | Lista salonów zaakceptowanych kont. |
+| `booking_slots(salon, usługa, pracownik, dzień)` | RPC | Wolne terminy co 15 min z uwzględnieniem godzin, wizyt i zajętości zewnętrznej. |
+| `book_appointment_v2(...)` | RPC | Rezerwacja lub zmiana terminu z blokadą `pg_advisory_xact_lock`. |
+| `validate_appointment_booking()` | trigger | Ostatnia linia obrony przed kolizją, także dla wpisów ręcznych salonu. |
+| `my_appointments()`, `cancel_my_appointment(id)` | RPC | Wizyty klientki i ich anulowanie. |
+| `consume_ai_credit()`, `refund_ai_credit(user)` | RPC | Pobranie i zwrot kredytu wizualizacji. |
+| `finalize_paid_booking(order)`, `claim_paid_ai_pack(order)` | RPC | Idempotentne zaksięgowanie opłaconego zamówienia. |
+| `submit_review(wizyta, ocena, komentarz)` | RPC | Opinia tylko po zrealizowanej wizycie. |
+| `sync_salon_client()` | trigger | Tworzy/aktualizuje kartę klientki przy rezerwacji. |
+| `replace_external_busy_blocks(salon, events)` | RPC | Podmiana bloków zajętości po synchronizacji kalendarza. |
+
+## Polityki dostępu (RLS) – skrót
+
+| Tabela | Odczyt | Zapis |
+|---|---|---|
+| `lash_styles`, `salons`, `salon_photos`, `salon_employees`, `salon_services` | wszyscy | właściciel salonu (`owns_salon`) lub admin |
+| `profiles`, `ai_wallets`, `payment_orders` | właściciel rekordu lub admin | tylko funkcje serwerowe / RPC |
+| `appointments` | właściciel salonu lub admin; klientka przez RPC | właściciel salonu; klientka przez RPC |
+| `salon_clients`, `lash_mappings`, `health_consents`, `calendar_connections` | właściciel salonu lub admin | właściciel salonu lub admin |

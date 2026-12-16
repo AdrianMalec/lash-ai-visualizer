@@ -8,7 +8,7 @@ describe('client CRM rules', () => {
     expect(canReview('cancelled')).toBe(false);
   });
   it('schedules refill exactly 21 days after completion', () => {
-    expect(refillDate('2026-12-01T10:00:00Z').toISOString()).toBe('2026-12-22T10:00:00Z');
+    expect(refillDate('2026-12-01T10:00:00Z').toISOString()).toBe('2026-12-22T10:00:00.000Z');
   });
   it('validates optional email and lash lengths', () => {
     expect(validEmail('')).toBe(true);

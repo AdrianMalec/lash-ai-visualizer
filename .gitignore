@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Zmienne środowiskowe (klucze i adresy usług) - tylko lokalnie
+.env
+.env.*
+!.env.example

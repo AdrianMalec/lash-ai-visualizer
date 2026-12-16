@@ -1,0 +1,47 @@
+# Testy
+
+## Uruchomienie
+
+```bash
+npm test             # jednorazowo (vitest run)
+npm run test:watch   # tryb ciągły
+npx vitest run src/test/calendar-extra.test.ts   # pojedynczy plik
+```
+
+Konfiguracja: `vitest.config.ts` (środowisko `jsdom`, alias `@` → `src`, setup w `src/test/setup.ts`).
+
+## Strategia
+
+Najważniejsze reguły biznesowe i zabezpieczenia są wydzielone do czystych funkcji (bez sieci i bazy), dzięki czemu można je testować jednostkowo. Testy funkcji serwerowych importują te same moduły, które działają w Deno (`matching.ts`, `ical.ts`, `nip.ts`, `payment-config.ts`), więc testowany jest kod faktycznie wdrażany.
+
+Logika w bazie (RPC, triggery, RLS) oraz integracje (Stripe, modele AI) nie są objęte testami automatycznymi – sprawdzano je ręcznie w działającej aplikacji.
+
+## Zakres
+
+Stan na grudzień 2026: **13 plików, 80 testów**, wszystkie przechodzą.
+
+| Plik | Moduł | Co sprawdza |
+|---|---|---|
+| `booking.test.ts`, `booking-extra.test.ts` | `src/lib/booking.ts` | Walidacja imienia i telefonu (granice 2/100 znaków, 9–15 cyfr), kto i kiedy może zmienić wizytę, daty w strefie Europe/Warsaw (przejście przez północ UTC, czas letni, sylwester), opis stylizacji dla rezerwacji, limit 500 znaków. |
+| `crm.test.ts`, `crm-extra.test.ts` | `src/lib/crm.ts` | Opinie tylko po zrealizowanej wizycie, termin uzupełnienia +21 dni (przez koniec roku i zmianę czasu), mapa rzęs 4–20 mm (granice, ułamki, NaN), walidacja e-maila. |
+| `payments.test.ts`, `payments-extra.test.ts` | `src/lib/payments.ts`, `_shared/payment-config.ts` | Kwota zaliczki (procent, zaokrąglenie, limit 100%, wartości ujemne), odczyt ceny z tekstu, formatowanie PLN, zgodność cennika pakietu AI między frontendem a serwerem. |
+| `salon-matching.test.ts`, `salon-matching-extra.test.ts` | `match-salons/matching.ts` | Brak symulowanych wyników, tylko zaakceptowane salony, próg 70/100, maks. 3 salony, deterministyczny remis, bezpieczeństwo ścieżek portfolio (inny właściciel, inny bucket, zakodowane `..`). |
+| `calendar.test.ts`, `calendar-extra.test.ts` | `calendar-sync/ical.ts` | Parsowanie ICS: strefy czasowe, wydarzenia całodniowe, brak DTEND, zawijanie linii, EXDATE, UNTIL, COUNT, BYDAY, INTERVAL, odrzucanie odwołanych/wolnych/błędnych wydarzeń, horyzont czasowy; lista dozwolonych adresów kalendarzy (ochrona przed SSRF). |
+| `nip.test.ts` | `verify-nip/nip.ts` | Suma kontrolna NIP, format, przypadek reszty 10. |
+| `visualization-events.test.ts` | `src/lib/salon-matching.ts` | Przekazanie zatwierdzonej wizualizacji zdarzeniem i brak zapisu selfie w `localStorage` / `sessionStorage`. |
+| `ui.test.tsx` | `NotFound`, `cn()` | Render strony 404 z Testing Library, łączenie klas Tailwind. |
+
+## Błędy wykryte przez testy
+
+Podczas rozbudowy testów (grudzień 2026) wykryto i poprawiono:
+
+1. **Wydarzenia cykliczne z `BYDAY` trafiały na zły dzień.** W `parseIcsBusy` przesunięcie od początku tygodnia do startu serii było dodawane dwa razy, więc np. seria „pon, śr, pt” rozpoczęta w poniedziałek była zapisywana jako „wt, czw, sob”. Skutkiem były błędne blokady w kalendarzu salonu (wolny termin mógł być oferowany, mimo że stylistka była zajęta). Poprawka: `supabase/functions/calendar-sync/ical.ts`.
+2. **Dwa istniejące testy miały błędne oczekiwania** (format `toISOString()` z milisekundami oraz identyfikator wydarzenia niecyklicznego bez sufiksu). Kod działał poprawnie – poprawiono testy.
+3. Usunięto test-szablon `example.test.ts`, który sprawdzał tylko `expect(true).toBe(true)`.
+
+## Czego brakuje
+
+- Testów integracyjnych funkcji SQL (`booking_slots`, `book_appointment_v2`, trigger kolizji) na lokalnej bazie (`supabase start` + np. pgTAP).
+- Testów end-to-end przepływu rezerwacji (np. Playwright).
+- Testów komponentów z logiką (`Scanner`, `Bookings`, `ClientCards`) – wymagają zamockowania klienta Supabase.
+- Pomiaru pokrycia kodu (`@vitest/coverage-v8` nie jest zainstalowany).

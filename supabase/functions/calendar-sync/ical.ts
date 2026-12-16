@@ -81,7 +81,7 @@ export function parseIcsBusy(text: string, now = new Date(), horizonDays = 180):
       const firstDay = new Date(startTime); firstDay.setUTCDate(firstDay.getUTCDate() - firstDay.getUTCDay());
       for (let week = 0, time = firstDay.getTime(); time <= finalTime && count < maxCount; week++, time = firstDay.getTime() + week * 7 * interval * 86400000) {
         for (const weekday of weekdays) {
-          const occurrence = time + weekday * 86400000 + (startTime - firstDay.getTime());
+          const occurrence = time + weekday * 86400000; // firstDay zachowuje godzinę startu, więc wystarczy przesunąć o dzień tygodnia
           if (occurrence < startTime) continue;
           if (occurrence > finalTime || count >= maxCount) break;
           add(occurrence, `-${count}`); count++;
