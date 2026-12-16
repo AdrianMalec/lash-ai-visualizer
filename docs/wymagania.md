@@ -19,7 +19,7 @@ Dokument opisuje wymagania, które realizuje obecna wersja systemu. Każde wymag
 |---|---|---|
 | WF-01 | Rejestracja i logowanie e-mailem i hasłem, reset hasła. | `src/pages/Auth.tsx`, `src/pages/ResetPassword.tsx`, Supabase Auth |
 | WF-02 | Przy rejestracji salonu system sprawdza poprawność NIP (suma kontrolna) i jego obecność w wykazie podatników VAT MF. | `supabase/functions/verify-nip` |
-| WF-03 | Nowe konto ma status `pending` i do akceptacji przez administratora nie może korzystać z funkcji wymagających zalogowania. | migracja `0001`, `ApprovalGuard.tsx` |
+| WF-03 | Konto salonu ma po rejestracji status `pending` i do akceptacji przez administratora nie może korzystać z funkcji wymagających zalogowania. Konto klientki jest aktywne od razu po potwierdzeniu adresu e-mail (lub zalogowaniu przez Google). | migracje `0001`, `0009`, `ApprovalGuard.tsx` |
 | WF-04 | Administrator widzi listę kont, akceptuje, odrzuca, usuwa konta i nadaje rolę administratora. | `src/pages/Admin.tsx`, `supabase/functions/admin-users` |
 
 ### Wizualizacja AI
