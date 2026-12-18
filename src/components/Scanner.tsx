@@ -53,7 +53,8 @@ export const Scanner = () => {
   }, [styles, activeId]);
   const active: UiStyle = styles.find((s) => s.id === activeId) ?? { id: "", name: "", img: "", description: "" };
   const setActive = (s: UiStyle) => setActiveId(s.id);
-  const [engine, setEngine] = useState("pro");
+  // Domyślnie tańszy model (gemini-3.1-flash-image, ok. 2× taniej niż Pro); Pro można wybrać ręcznie.
+  const [engine, setEngine] = useState("classic");
   const [mode, setMode] = useState<Mode>("preset");
   const [curl, setCurl] = useState("C");
   const [lengthMm, setLengthMm] = useState(11);

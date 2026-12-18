@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { describeGoogleError } from "./google-errors.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -127,7 +128,7 @@ async function generateWithGoogle(
     if (ref) parts.push({ inlineData: ref });
   }
 
-  const response = await fetch(
+  const request = () => fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
@@ -142,23 +143,15 @@ async function generateWithGoogle(
     },
   );
 
-  if (response.status === 429) {
+  // Przy chwilowym przeciążeniu modelu (500/503/504) jedna ponowna próba po krótkiej przerwie.
+  let response = await request();
+  for (let attempt = 1; !response.ok && attempt <= 2; attempt++) {
     const errText = await response.text();
-    console.error("Google AI quota:", errText.slice(0, 500));
-    // Darmowy plan Gemini API ma dla modeli generujących obraz limit 0 – potrzebny jest klucz z włączonymi płatnościami.
-    if (/limit: 0\b/.test(errText)) {
-      return { status: 503, error: `Model ${model} nie jest dostępny dla tego klucza Gemini (limit 0 na darmowym planie). Włącz płatności dla projektu w Google AI Studio.` };
-    }
-    return { status: 429, error: "Limit zapytań do Google AI został wyczerpany. Spróbuj ponownie za chwilę lub zmień silnik." };
-  }
-  if (response.status === 402) {
-    console.error("Google AI: prepaid credits depleted");
-    return { status: 503, error: "Skończyły się środki na koncie Gemini (Google AI Studio). Doładuj je, aby generować wizualizacje." };
-  }
-  if (!response.ok) {
-    const errText = await response.text();
-    console.error("Google AI error:", response.status, errText.slice(0, 500));
-    return { status: 500, error: "Błąd Google AI" };
+    console.error(`Google AI error (model ${model}, próba ${attempt}):`, response.status, errText.slice(0, 1000));
+    const info = describeGoogleError(response.status, errText, model);
+    if (!info.retryable || attempt === 2) return { status: info.status, error: info.error };
+    await new Promise((r) => setTimeout(r, 1500));
+    response = await request();
   }
 
   const data = await response.json();
@@ -171,7 +164,12 @@ async function generateWithGoogle(
     }
   }
   console.error("Google AI returned no image:", JSON.stringify(data).slice(0, 500));
-  return { status: 500, error: "AI nie zwróciło obrazu" };
+  const blockReason = data?.promptFeedback?.blockReason;
+  const finishReason = data?.candidates?.[0]?.finishReason;
+  if (blockReason || /SAFETY|PROHIBITED|BLOCKLIST|IMAGE_SAFETY|RECITATION/.test(finishReason ?? "")) {
+    return { status: 422, error: `Google AI odmówiło edycji tego zdjęcia (${blockReason ?? finishReason}). Spróbuj innego zdjęcia lub stylu.` };
+  }
+  return { status: 500, error: `AI nie zwróciło obrazu${finishReason ? ` (${finishReason})` : ""}. Spróbuj ponownie.` };
 }
 
 // deno-lint-ignore no-explicit-any
