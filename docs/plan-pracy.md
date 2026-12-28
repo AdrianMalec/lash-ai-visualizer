@@ -11,7 +11,6 @@ Pozycje literatury podane niżej to propozycje do weryfikacji: przed zacytowanie
 - Tytuł roboczy do uzgodnienia z promotorem, np. w duchu: „System webowy do wizualizacji stylizacji rzęs z wykorzystaniem generatywnej AI i dopasowania salonów na podstawie portfolio”.
 - Streszczenie PL i abstract EN (zwykle do 1 strony): problem, rozwiązanie, technologie, wynik ewaluacji (9/12), ograniczenia.
 - Słowa kluczowe: generatywna sztuczna inteligencja, edycja obrazu, system rezerwacji, PostgreSQL, Row Level Security, React, Supabase.
-- **Oświadczenie o wykorzystaniu narzędzi AI** – sprawdź, czy uczelnia ma wzór. Materiał: [narzedzia-ai.md](narzedzia-ai.md) (Lovable – generowanie kodu aplikacji; Claude – dokumentacja, testy, porządki, przeniesienie na wersję lokalną, funkcje z grudnia 2026). Sekcja „Wkład autora” w tym pliku jest do uzupełnienia przez Ciebie.
 
 ## Wstęp
 
@@ -65,7 +64,6 @@ Punkty i decyzje:
 - Gemini API: jeden dostawca do edycji obrazu i porównania zdjęć; wymuszony JSON ze schematem. Ryzyko: koszt i limity (model obrazu nie działa na darmowym planie).
 - Stripe Checkout + tryb symulacji: dane kart nie trafiają do systemu; symulacja pozwala pokazać przepływ bez konta.
 - Vitest + Testing Library: ten sam ekosystem co Vite; testy importują moduły funkcji Deno.
-- Historia technologiczna projektu (do opisania zgodnie z prawdą): start w Lovable, przeniesienie na wersję lokalną w grudniu 2026 – [narzedzia-ai.md](narzedzia-ai.md).
 
 Materiał: [architektura.md – stos technologiczny](architektura.md#stos-technologiczny-i-uzasadnienie).
 
@@ -158,7 +156,6 @@ Punkty:
 - Które cele i wymagania zrealizowano (odwołanie do tabel WF/WN), a które częściowo: opinie bez formularza, przypomnienia bez wysyłki, brak SMS.
 - Znane ograniczenia – [architektura.md](architektura.md#znane-ograniczenia) (10 punktów; wybierz najważniejsze).
 - Kierunki rozwoju: formularz opinii, webhook Stripe, weryfikacja NIP po stronie serwera, przypisanie salonu po identyfikatorze zamiast nazwy, ewaluacja na prawdziwych zdjęciach salonów, testy SQL i E2E, powiadomienia o uzupełnieniu, aplikacja PWA.
-- Wnioski z użycia narzędzi AI w procesie wytwórczym – Twoje własne obserwacje (co działało, co trzeba było weryfikować i poprawiać).
 
 ## Bibliografia
 
