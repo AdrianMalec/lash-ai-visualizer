@@ -1,0 +1,157 @@
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* LASHIQUE — Glamour & Dark Luxury Design System
+   All colors MUST be HSL.
+*/
+
+@layer base {
+  :root {
+    /* Core surfaces — deep onyx black with subtle warmth */
+    --background: 180 7% 6%;
+    --foreground: 38 30% 92%;
+
+    --card: 180 6% 10%;
+    --card-foreground: 38 30% 92%;
+
+    --popover: 180 6% 8%;
+    --popover-foreground: 38 30% 92%;
+
+    /* Champagne gold — primary accent */
+    --primary: 40 55% 62%;
+    --primary-foreground: 30 20% 6%;
+    --primary-glow: 42 80% 72%;
+    --primary-deep: 36 50% 42%;
+
+    /* Muted bronze tones */
+    --secondary: 180 5% 15%;
+    --secondary-foreground: 38 25% 88%;
+
+    --muted: 180 5% 13%;
+    --muted-foreground: 38 10% 70%;
+
+    --accent: 350 35% 55%;
+    --accent-foreground: 38 30% 95%;
+
+    --destructive: 0 70% 55%;
+    --destructive-foreground: 38 30% 95%;
+
+    --border: 180 5% 23%;
+    --input: 180 5% 23%;
+    --ring: 40 55% 62%;
+
+    --radius: 0.25rem;
+
+    /* Gradients */
+    --gradient-gold: linear-gradient(135deg, hsl(40 55% 62%) 0%, hsl(42 80% 75%) 50%, hsl(36 50% 45%) 100%);
+    --gradient-dark: linear-gradient(180deg, hsl(30 10% 5%) 0%, hsl(30 14% 8%) 100%);
+    --gradient-radial-gold: radial-gradient(circle at 50% 50%, hsl(40 60% 50% / 0.25) 0%, transparent 70%);
+    --gradient-overlay: linear-gradient(180deg, transparent 0%, hsl(30 10% 5% / 0.4) 50%, hsl(30 10% 5% / 0.95) 100%);
+
+    /* Shadows */
+    --shadow-gold: 0 20px 60px -20px hsl(40 60% 50% / 0.4);
+    --shadow-deep: 0 30px 80px -30px hsl(0 0% 0% / 0.8);
+    --shadow-glow: 0 0 40px hsl(42 80% 72% / 0.3);
+
+    /* Motion */
+    --transition-luxe: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Avenir Next', 'Segoe UI', sans-serif;
+    font-weight: 300;
+    letter-spacing: 0;
+
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+}
+
+@layer utilities {
+  .text-gold {
+    background: var(--gradient-gold);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .border-gold {
+    border-image: var(--gradient-gold) 1;
+  }
+
+  .bg-gradient-gold { background: var(--gradient-gold); }
+  .bg-gradient-dark { background: var(--gradient-dark); }
+  .bg-radial-gold { background: var(--gradient-radial-gold); }
+  .bg-overlay-dark { background: var(--gradient-overlay); }
+
+  .shadow-gold { box-shadow: var(--shadow-gold); }
+  .shadow-deep { box-shadow: var(--shadow-deep); }
+  .shadow-glow { box-shadow: var(--shadow-glow); }
+
+  .transition-luxe { transition: all 0.5s var(--transition-luxe); }
+
+  .hairline {
+    background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.6), transparent);
+    height: 1px;
+  }
+
+  /* AR scanner sweep animation */
+  @keyframes scan-sweep {
+    0% { transform: translateY(-100%); opacity: 0; }
+    50% { opacity: 1; }
+    100% { transform: translateY(100%); opacity: 0; }
+  }
+  .animate-scan { animation: scan-sweep 2.8s ease-in-out infinite; }
+
+  @keyframes shimmer {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+  .animate-shimmer { animation: shimmer 3s ease-in-out infinite; }
+
+  @keyframes float-in {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-float-in { animation: float-in 0.8s var(--transition-luxe) both; }
+
+  @keyframes pulse-gold {
+    0%, 100% { box-shadow: 0 0 0 0 hsl(40 60% 50% / 0.5); }
+    50% { box-shadow: 0 0 0 18px hsl(40 60% 50% / 0); }
+  }
+  .animate-pulse-gold { animation: pulse-gold 2.4s ease-in-out infinite; }
+}
+
+/* Editorial photography with a readable, unframed foreground. */
+.lash-hero { min-height: min(800px, 90svh); }
+.lash-hero-overlay { background: linear-gradient(90deg, hsl(var(--background) / .94) 0%, hsl(var(--background) / .78) 35%, hsl(var(--background) / .12) 75%), linear-gradient(0deg, hsl(var(--background)) 0%, transparent 28%); }
+section[id] { scroll-margin-top: 145px; }
+@media (max-width: 767px) {
+  .container { padding-left: 1.25rem; padding-right: 1.25rem; }
+  .lash-hero { min-height: 0; }
+  .lash-hero-overlay { background: linear-gradient(90deg, hsl(var(--background) / .85), hsl(var(--background) / .45)), linear-gradient(0deg, hsl(var(--background)), transparent 60%); }
+  #scanner, #gallery, #salons { padding-top: 4rem; padding-bottom: 4rem; }
+  #scanner h2, #gallery h2, #salons h2 { font-size: 2.5rem; line-height: 1.15; }
+}
+@media (min-width: 768px) { section[id] { scroll-margin-top: 95px; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

@@ -1,0 +1,80 @@
+# Konfiguracja Supabase CLI. Używana przez lokalne środowisko (`npx supabase start`)
+# oraz przy łączeniu z projektem w chmurze (`npx supabase link`).
+project_id = "heecfobudpwwvlqczymk"
+
+[auth]
+# Adres frontendu uruchomionego przez `npm run dev`.
+site_url = "http://localhost:8080"
+additional_redirect_urls = ["http://localhost:8080/auth", "http://127.0.0.1:8080/auth"]
+
+[auth.email]
+# Lokalnie e-maile nie wychodzą na zewnątrz – podgląd w Mailpit (http://127.0.0.1:54324).
+enable_confirmations = true
+
+# Logowanie przez Google. Identyfikator i sekret klienta OAuth wpisz do pliku
+# supabase/.env (wzór: supabase/.env.example); instrukcja w docs/uruchomienie.md.
+# Adres przekierowania do dodania w Google Cloud: http://127.0.0.1:54321/auth/v1/callback
+[auth.external.google]
+enabled = true
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+redirect_uri = "http://127.0.0.1:54321/auth/v1/callback"
+
+# Mailpit: podgląd e-maili (http://127.0.0.1:54324). Funkcja send-booking-confirmation wysyła do niego
+# potwierdzenia wizyt po sieci Dockera (inbucket:1025). Port SMTP 54325 jest dodatkowo wystawiony na komputer,
+# gdyby trzeba było wysłać maila spoza Dockera (SMTP_HOST=host.docker.internal, SMTP_PORT=54325).
+[local_smtp]
+enabled = true
+port = 54324
+smtp_port = 54325
+
+[storage.buckets.salon-media]
+# Zdjęcia portfolio i pracowników; polityki dostępu tworzy migracja 0002.
+public = true
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/png", "image/jpeg", "image/webp"]
+
+[functions.lash-tryon]
+verify_jwt = false
+
+[functions.verify-nip]
+verify_jwt = false
+
+[storage.buckets.client-visualizations]
+# Wizualizacje AI klientek (prywatne, 7 dni); polityki dostępu tworzy migracja 0010.
+public = false
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/png", "image/jpeg", "image/webp"]
+
+# Funkcje płatności same sprawdzają token (auth.getUser), więc bramka nie musi weryfikować JWT.
+# Bez tego lokalna bramka potrafi odrzucić token z błędem 401 „Invalid JWT”.
+[functions.create-payment]
+verify_jwt = false
+
+[functions.verify-payment]
+verify_jwt = false
+
+[functions.create-checkout]
+verify_jwt = false
+
+[functions.check-subscription]
+verify_jwt = false
+
+[functions.customer-portal]
+verify_jwt = false
+
+# Sama sprawdza token (auth.getUser) i właściciela wizyty.
+[functions.send-booking-confirmation]
+verify_jwt = false
+
+# Kalendarz Google/Apple pobiera eksport bez logowania – dostęp chroni losowy token w adresie.
+[functions.calendar-feed]
+verify_jwt = false
+
+# Sama sprawdza token (auth.getUser) i dostęp do kalendarza salonu przez RLS.
+[functions.calendar-sync]
+verify_jwt = false
+
+# Sama sprawdza token (auth.getUser) i czy wywołuje właściciel salonu.
+[functions.notify-appointment-change]
+verify_jwt = false
